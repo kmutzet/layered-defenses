@@ -11,6 +11,8 @@ import openai
 PROVIDERS = {
     "openai": {"base_url": None, "key_env": "OPENAI_API_KEY"},
     "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY"},
+    # An open-weight model served with vLLM's OpenAI-compatible server (e.g. on UCSD DataHub/DSMLP).
+    "local": {"base_url": os.environ.get("LOCAL_BASE_URL", "http://localhost:8000/v1"), "key_env": None},
 }
 
 
@@ -64,7 +66,9 @@ class CountingClient:
 
 def make_client(provider: str) -> CountingClient:
     cfg = PROVIDERS[provider]
-    key = os.environ.get(cfg["key_env"])
+    if provider == "local":
+        cfg = {**cfg, "base_url": os.environ.get("LOCAL_BASE_URL", cfg["base_url"])}
+    key = os.environ.get(cfg["key_env"]) if cfg["key_env"] else "EMPTY"
     if not key:
         raise SystemExit(f"Set {cfg['key_env']} (see .env.example)")
     inner = openai.OpenAI(api_key=key, base_url=cfg["base_url"], max_retries=5, timeout=180)

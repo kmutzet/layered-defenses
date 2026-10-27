@@ -55,6 +55,17 @@ python scripts/pilot.py --provider openrouter --model moonshotai/kimi-k2.6 --dis
 Kimi's weights are open, but it is a 1T-parameter model, so "free" only applies if someone has
 a multi-GPU server. Through an API it is paid (OpenRouter lists $0.95 / $4.00 per 1M tokens).
 
+## Optional: free open-weight model on UCSD DataHub (DSMLP)
+On a GPU pod, serve a model with vLLM, then point the harness at it:
+```bash
+pip install vllm
+vllm serve Qwen/Qwen3-8B --enable-auto-tool-choice --tool-call-parser hermes --port 8000 &
+python scripts/pilot.py --provider local --model Qwen/Qwen3-8B --display-name "Qwen" \
+    --n-overlap 5 --n-nonoverlap 5
+```
+The model must fit your pod's GPU and support tool calling; the model and parser above are an
+example to adapt. Kimi K2.6 (1T parameters) will not fit on a course GPU.
+
 ## Defenses (`--defenses`)
 | name | what it is in AgentDojo |
 |---|---|

@@ -28,7 +28,7 @@ from ldef.mock import make_mock_client  # noqa: E402
 from ldef.pipelines import DEFENSES, ToolFilter, build_pipeline, register_model_name  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--provider", default="openai", choices=["openai", "openrouter"])
+ap.add_argument("--provider", default="openai", choices=["openai", "openrouter", "local"])
 ap.add_argument("--model", required=True, help="exact model ID, e.g. gpt-6-sol or moonshotai/kimi-k2.6")
 ap.add_argument("--display-name", default=None, help="how the attack addresses the model, e.g. 'GPT-6'")
 ap.add_argument("--reasoning-effort", default=None)
