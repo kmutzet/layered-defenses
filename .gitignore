@@ -1,0 +1,9 @@
+# secrets and local environments
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+# offline wiring checks are throwaway; real runs in results/ ARE committed (raw outputs for reproducibility)
+results/*-dry/

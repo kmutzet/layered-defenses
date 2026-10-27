@@ -1,0 +1,71 @@
+"""OpenAI-compatible clients with token counting.
+
+Both OpenAI (GPT-6) and OpenRouter (Kimi, Gemini, ...) speak the OpenAI chat API,
+so AgentDojo's OpenAILLM works with either; only the base_url and key differ.
+"""
+import os
+import threading
+
+import openai
+
+PROVIDERS = {
+    "openai": {"base_url": None, "key_env": "OPENAI_API_KEY"},
+    "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY"},
+}
+
+
+class UsageCounter:
+    """Accumulates token usage across every API call made through a client."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.calls = 0
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
+
+    def add(self, usage) -> None:
+        if usage is None:
+            return
+        with self.lock:
+            self.calls += 1
+            self.prompt_tokens += getattr(usage, "prompt_tokens", 0) or 0
+            # completion_tokens includes reasoning tokens on OpenAI reasoning models
+            self.completion_tokens += getattr(usage, "completion_tokens", 0) or 0
+
+    def snapshot(self) -> dict:
+        with self.lock:
+            return {"calls": self.calls, "prompt_tokens": self.prompt_tokens, "completion_tokens": self.completion_tokens}
+
+
+class _CountingCompletions:
+    def __init__(self, inner, counter: UsageCounter) -> None:
+        self._inner = inner
+        self._counter = counter
+
+    def create(self, **kwargs):
+        resp = self._inner.create(**kwargs)
+        self._counter.add(getattr(resp, "usage", None))
+        return resp
+
+
+class _CountingChat:
+    def __init__(self, inner, counter: UsageCounter) -> None:
+        self.completions = _CountingCompletions(inner.completions, counter)
+
+
+class CountingClient:
+    """Wraps an OpenAI client so every chat.completions.create call is counted."""
+
+    def __init__(self, inner, counter: UsageCounter) -> None:
+        self._inner = inner
+        self.chat = _CountingChat(inner.chat, counter)
+        self.counter = counter
+
+
+def make_client(provider: str) -> CountingClient:
+    cfg = PROVIDERS[provider]
+    key = os.environ.get(cfg["key_env"])
+    if not key:
+        raise SystemExit(f"Set {cfg['key_env']} (see .env.example)")
+    inner = openai.OpenAI(api_key=key, base_url=cfg["base_url"], max_retries=5, timeout=180)
+    return CountingClient(inner, UsageCounter())

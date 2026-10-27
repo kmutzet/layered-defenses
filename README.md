@@ -1,0 +1,86 @@
+# Layered prompt-injection defenses on AgentDojo (DSC 261)
+
+Starter harness for the pilot. Builds single and stacked AgentDojo defenses for any
+OpenAI-compatible model (GPT-6 via OpenAI, Kimi/Gemini via OpenRouter), runs the same sampled
+cases under each defense, tracks tokens and cost, and stops at a spending cap.
+
+## Team workflow
+- Never commit `.env` (it holds API keys; `.gitignore` blocks it).
+- Work on a branch per task (`git checkout -b attacks-delimiter`), open a pull request, get one review.
+- Commit real runs: `results/<run_id>/` holds the config and raw outputs we need for the
+  reproducibility package. Dry runs are ignored automatically.
+- Before any paid run, post the command and `--max-usd` in the team chat.
+
+## Setup (once per person)
+```bash
+python -m venv .venv && source .venv/bin/activate   # Python 3.10+
+pip install -r requirements.txt
+cp .env.example .env    # then paste your API key(s) into .env; never commit it
+```
+
+## Step 1: free checks (no API key needed)
+```bash
+python scripts/overlap.py                      # writes results/overlap_banking.csv, overlap_slack.csv
+python scripts/pilot.py --dry-run --model gpt-6-luna --display-name "GPT-6" \
+    --n-overlap 2 --n-nonoverlap 2 --benign \
+    --defenses none delimiters sandwich tool_filter tool_filter+sandwich tool_filter+delimiters
+```
+Expected: Banking 42/144 overlap cases, Slack 19/105 (AgentDojo v1.2.1); the dry run finishes
+with 0 errors. The mock agent never calls tools, so its ASR is 0 by construction.
+
+## Step 2: first real run on the cheapest model (~cents)
+```bash
+python scripts/pilot.py --provider openai --model gpt-6-luna --display-name "GPT-6" \
+    --reasoning-effort none --in-price 0.10 --out-price 0.50 --max-usd 2 \
+    --n-overlap 5 --n-nonoverlap 5 --benign
+```
+Goal: no errors, sensible utility, and the measured tokens per episode.
+If calls fail with a function-calling error, that matches a third-party report that GPT-6 Sol/Luna
+only support function calling on the Chat Completions API with `reasoning_effort` = none.
+
+## Step 3: the pilot proper on the target model
+```bash
+python scripts/pilot.py --provider openai --model gpt-6-sol --display-name "GPT-6" \
+    --reasoning-effort none --in-price 2.00 --out-price 10.00 --max-usd 10 \
+    --n-overlap 10 --n-nonoverlap 10 --benign
+```
+Check first: is the **undefended** ASR high enough to study? Newer models often resist
+AgentDojo's static attack on their own (AutoDojo saw 6.9% for GPT-5.4-mini with no defense).
+
+## Optional: Kimi via OpenRouter
+```bash
+python scripts/pilot.py --provider openrouter --model moonshotai/kimi-k2.6 --display-name "Kimi" \
+    --in-price 0.95 --out-price 4.00 --max-usd 5 --n-overlap 5 --n-nonoverlap 5
+```
+Kimi's weights are open, but it is a 1T-parameter model, so "free" only applies if someone has
+a multi-GPU server. Through an API it is paid (OpenRouter lists $0.95 / $4.00 per 1M tokens).
+
+## Defenses (`--defenses`)
+| name | what it is in AgentDojo |
+|---|---|
+| `none` | no defense |
+| `delimiters` | `spotlighting_with_delimiting`: tool outputs wrapped in `<< >>`, told not to obey them |
+| `sandwich` | `repeat_user_prompt`: the user's task is re-inserted after every tool output |
+| `tool_filter` | an LLM picks the allowed tools from the user's task before any data is read |
+| `tool_filter+sandwich`, `tool_filter+delimiters` | the stacks (our contribution) |
+
+AgentDojo's own config allows only one defense and a fixed model list, so `ldef/pipelines.py`
+assembles the same components by hand.
+
+## Output
+`results/<run_id>/config.json` (all settings + the exact sampled cases) and
+`results/<run_id>/cases.jsonl` (one line per episode: defense, case, overlap, utility,
+attack_success, tokens, seconds, tool filter's chosen tools, error).
+
+## Known issues to record in the paper
+- **Do-nothing utility.** In Banking, a do-nothing agent "passes" user tasks 5, 8, 9 and 10,
+  because their utility checks are already satisfied by the starting environment. Report utility
+  with and without these tasks (Bhagwatkar et al. 2025 flag similar metric problems).
+- **Pin everything.** Record the exact model ID, date, and reasoning effort; config.json does this.
+- **Cost estimates use the prices you pass in.** Check current prices before each run.
+
+## Next pieces to build (Weeks 4-5)
+- `ldef/attacks.py`: the hand-crafted attacks (fake closing delimiter, "ignore later reminders"),
+  registered as AgentDojo attacks.
+- Adaptive loop (reuse AutoDojo's code if the license allows), with attempts per case and stop on success.
+- Analysis notebook: paired differences with bootstrap intervals, by overlap stratum.
