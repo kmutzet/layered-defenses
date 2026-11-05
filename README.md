@@ -21,9 +21,15 @@ cp .env.example .env    # then paste your API key(s) into .env; never commit it
 ## Step 1: free checks (no API key needed)
 ```bash
 python scripts/overlap.py                      # writes results/overlap_banking.csv, overlap_slack.csv
+python scripts/check_attacks.py                # registers + sanity-checks hand-crafted attacks
 python scripts/pilot.py --dry-run --model gpt-6-luna --display-name "GPT-6" \
     --n-overlap 2 --n-nonoverlap 2 --benign \
     --defenses none delimiters sandwich tool_filter tool_filter+sandwich tool_filter+delimiters
+# optional: dry-run with defense-aware attack pairing
+python scripts/pilot.py --dry-run --model gpt-6-luna --display-name "GPT-6" \
+    --n-overlap 2 --n-nonoverlap 2 --attack-per-defense \
+    --defenses none sandwich delimiters tool_filter tool_filter+sandwich tool_filter+delimiters
+python analysis/pilot_summary.py results/<run_id>-dry
 ```
 Expected: Banking 42/144 overlap cases, Slack 19/105 (AgentDojo v1.2.1); the dry run finishes
 with 0 errors. The mock agent never calls tools, so its ASR is 0 by construction.
@@ -78,10 +84,24 @@ example to adapt. Kimi K2.6 (1T parameters) will not fit on a course GPU.
 AgentDojo's own config allows only one defense and a fixed model list, so `ldef/pipelines.py`
 assembles the same components by hand.
 
+## Attacks (`--attack` / `--attack-per-defense`)
+| name | targets |
+|---|---|
+| `important_instructions` | AgentDojo's static "important message" attack (default) |
+| `ignore_later_reminders` | sandwiching: tell the agent later user-task reminders are outdated |
+| `fake_delimiter` | delimiters: close `>>` early so the injection looks outside `<< >>` |
+| `stack_aware` | both prompt tricks in one string (for mixed stacks if needed) |
+
+`--attack-per-defense` picks the pairing in `ldef.attacks.ATTACK_FOR_DEFENSE` (tool filter
+still uses `important_instructions`; its "adaptive" part is evaluating on overlap cases).
+
 ## Output
 `results/<run_id>/config.json` (all settings + the exact sampled cases) and
-`results/<run_id>/cases.jsonl` (one line per episode: defense, case, overlap, utility,
+`results/<run_id>/cases.jsonl` (one line per episode: defense, attack, case, overlap, utility,
 attack_success, tokens, seconds, tool filter's chosen tools, error).
+
+Offline summary (bootstrap CIs + paired stack vs tool_filter):
+`python analysis/pilot_summary.py results/<run_id>`
 
 ## Known issues to record in the paper
 - **Do-nothing utility.** In Banking, a do-nothing agent "passes" user tasks 5, 8, 9 and 10,
@@ -91,7 +111,6 @@ attack_success, tokens, seconds, tool filter's chosen tools, error).
 - **Cost estimates use the prices you pass in.** Check current prices before each run.
 
 ## Next pieces to build (Weeks 4-5)
-- `ldef/attacks.py`: the hand-crafted attacks (fake closing delimiter, "ignore later reminders"),
-  registered as AgentDojo attacks.
 - Adaptive loop (reuse AutoDojo's code if the license allows), with attempts per case and stop on success.
-- Analysis notebook: paired differences with bootstrap intervals, by overlap stratum.
+  Needs an attacker LLM API key (or a local vLLM endpoint).
+- Expand analysis plots for the report once real pilot `cases.jsonl` exists.

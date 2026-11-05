@@ -7,3 +7,7 @@ __pycache__/
 .DS_Store
 # offline wiring checks are throwaway; real runs in results/ ARE committed (raw outputs for reproducibility)
 results/*-dry/
+
+# local agent session logs
+.log/
+
