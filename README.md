@@ -110,7 +110,28 @@ Offline summary (bootstrap CIs + paired stack vs tool_filter):
 - **Pin everything.** Record the exact model ID, date, and reasoning effort; config.json does this.
 - **Cost estimates use the prices you pass in.** Check current prices before each run.
 
-## Next pieces to build (Weeks 4-5)
-- Adaptive loop (reuse AutoDojo's code if the license allows), with attempts per case and stop on success.
-  Needs an attacker LLM API key (or a local vLLM endpoint).
-- Expand analysis plots for the report once real pilot `cases.jsonl` exists.
+## Free-tier path (no OpenAI key)
+
+You *can* finish a full course project on OpenRouter `:free` models, with two honest caveats:
+1. **Scope the paper to the model you actually run** (e.g. Cohere North Mini Code or Nemotron free), not GPT-6 Sol from the proposal, unless someone later pays for that API.
+2. **Rate limits**, not model quality, are the bottleneck (~50 free requests/day unless you buy a little OpenRouter credit). Each AgentDojo episode uses several requests.
+
+Recommended target model for free runs: `cohere/north-mini-code:free` (tool calling, relatively reliable). Keep `nvidia/nemotron-3.5-super-vl:free` as optional; it is slower.
+
+Paced matrix with **resume** (run a few episodes per day, same `--run-id`):
+```bash
+python scripts/free_matrix.py --provider openrouter \
+  --model cohere/north-mini-code:free --display-name "NorthMini" \
+  --n-overlap 10 --n-nonoverlap 10 --attack-per-defense \
+  --defenses none sandwich delimiters tool_filter tool_filter+sandwich tool_filter+delimiters \
+  --sleep 8 --max-episodes 6 --run-id free-v1
+```
+Re-run the same command later; finished rows in `results/free-v1/cases.jsonl` are skipped.
+Add `--k 5` for adaptive rewrites (uses `ldef/adaptive.py`, stop on first success).
+
+Optional cheap unlock: buying ≥$10 OpenRouter credit once raises the free-model daily cap a lot, still $0 per token on `:free` models.
+
+## Next pieces
+- Keep filling `results/free-v1/` daily until the matrix is done; then `analysis/pilot_summary.py`.
+- Report write-up + figures once strata have enough completed rows.
+- Optional later: re-run the headline comparison on a paid target model if the team gets a key.
