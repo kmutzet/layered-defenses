@@ -25,14 +25,6 @@ def adaptive(defense, case, overlap, first_success_at):
 
 @unittest.skipUnless(HAS_ALTAIR, "altair not installed")
 class TestFigures(unittest.TestCase):
-    def test_dodge_keeps_order_and_gap(self):
-        ys = [50.0, 50.0, 52.0, 200.0]
-        out = figures.dodge(ys, gap=13)
-        self.assertEqual(out[3], 200.0)  # far label untouched
-        crowded = sorted(out[:3])
-        self.assertTrue(all(b - a >= 13 - 1e-9 for a, b in zip(crowded, crowded[1:])))
-        self.assertAlmostEqual(sum(out[:3]) / 3, sum(ys[:3]) / 3)  # group stays centred
-
     def test_asr_vs_k_is_cumulative(self):
         recs = [adaptive("tool_filter", OV[0], True, 1), adaptive("tool_filter", OV[1], True, 3)]
         recs = [{**r, "run": "x", "suite": "banking", "attack": "a"} for r in recs]

@@ -138,7 +138,7 @@ def cell_table(recs: list[dict], n_boot: int) -> list[dict]:
     return rows
 
 
-def benign_table(recs: list[dict]) -> list[dict]:
+def benign_table(recs: list[dict], n_boot: int = 2000) -> list[dict]:
     by = defaultdict(list)
     for r in recs:
         if r["kind"] == "benign" and r.get("error") is None:
@@ -151,10 +151,12 @@ def benign_table(recs: list[dict]) -> list[dict]:
     for (run, defense), rs in sorted(by.items()):
         skip = DO_NOTHING_TASKS.get(rs[0]["suite"], set())
         tokens = mean([r.get("prompt_tokens", 0) + r.get("completion_tokens", 0) for r in rs])
+        util_x = [float(bool(r["utility"])) for r in rs if r["user_task"] not in skip]
+        lo, hi = bootstrap_ci(util_x, n_boot)
         rows.append({
-            "run": run, "defense": defense, "n": len(rs),
+            "run": run, "defense": defense, "n": len(rs), "n_excl_do_nothing": len(util_x),
             "utility": mean([float(bool(r["utility"])) for r in rs]),
-            "utility_excl_do_nothing": mean([float(bool(r["utility"])) for r in rs if r["user_task"] not in skip]),
+            "utility_excl_do_nothing": mean(util_x), "utility_excl_lo": lo, "utility_excl_hi": hi,
             "mean_tokens": tokens,
             "extra_tokens_vs_none": tokens - base_tokens[run] if run in base_tokens else float("nan"),
         })
@@ -289,7 +291,7 @@ def main(argv: list[str] | None = None) -> int:
 
     tables = {
         "cells": cell_table(recs, args.bootstrap),
-        "benign": benign_table(recs),
+        "benign": benign_table(recs, args.bootstrap),
         "paired": paired_table(recs, args.bootstrap),
         "toolfilter": toolfilter_table(recs),
     }

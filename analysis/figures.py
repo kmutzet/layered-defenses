@@ -8,7 +8,7 @@ Figures, one set per run (no titles inside; captions live in analysis/RESULTS.md
   <run>_fig1_stack_effect.*  paired ASR difference, stack vs each of its layers, 95% CI, with the 10-point rule
   <run>_fig2_asr.*           ASR with 95% CI per defense, overlap and non-overlap side by side
   <run>_fig3_asr_vs_k.*      ASR at k = 1 vs k = max for adaptive runs
-  <run>_fig4_cost.*          benign utility vs extra tokens per episode compared with no defense
+  <run>_fig4_cost.*          benign utility (95% CI) next to extra tokens per episode compared with no defense
 
 pdf/svg are vector for the paper; png is 3x for slides; html has hover tooltips.
 """
@@ -84,32 +84,6 @@ def pct_axis(title: str) -> alt.Axis:
     return alt.Axis(format="%", values=[0, 0.25, 0.5, 0.75, 1], title=title)
 
 
-def dodge(ys: list[float], gap: float) -> list[float]:
-    """Spread label positions (pixels) at least gap apart, keeping order; each crowded group stays centred on its marks."""
-    order = sorted(range(len(ys)), key=lambda i: ys[i])
-    groups: list[list[int]] = []
-    for i in order:
-        groups.append([i])
-        # merge with the group above while the two would overlap once spread
-        while len(groups) > 1:
-            a, b = groups[-2], groups[-1]
-            top_a = mean_of(ys, a) - gap * (len(a) - 1) / 2
-            top_b = mean_of(ys, b) - gap * (len(b) - 1) / 2
-            if top_b >= top_a + gap * len(a):
-                break
-            groups[-2:] = [a + b]
-    out = list(ys)
-    for g in groups:
-        top = mean_of(ys, g) - gap * (len(g) - 1) / 2
-        for j, i in enumerate(g):
-            out[i] = top + j * gap
-    return out
-
-
-def mean_of(ys: list[float], idx: list[int]) -> float:
-    return sum(ys[i] for i in idx) / len(idx)
-
-
 def side_by_side(panel, rows: list[dict]) -> alt.HConcatChart:
     """One panel per stratum; defense names only on the first."""
     strata = [s for s in STRATA if any(r["stratum"] == s for r in rows)]
@@ -154,7 +128,7 @@ def stack_effect_chart(paired: list[dict], run: str) -> alt.Chart | None:
                      alt.Tooltip("lo:Q", format="+.0%", title="CI low"),
                      alt.Tooltip("hi:Q", format="+.0%", title="CI high"),
                      alt.Tooltip("verdict:N", title="10-pt rule")])
-        val = base.mark_text(align="left", dx=6, baseline="middle").encode(x="hi:Q", text="value:N")
+        val = base.mark_text(align="left", dx=10, baseline="middle").encode(x="hi:Q", text="value:N")
         return alt.layer(band, zero, ci, dot, val).properties(width=PANEL_W, height=ROW_H * len(order), title=title)
 
     return side_by_side(panel, rows)
@@ -184,7 +158,7 @@ def asr_chart(cells: list[dict], run: str) -> alt.Chart | None:
                      alt.Tooltip("asr_lo:Q", format=".0%", title="CI low"),
                      alt.Tooltip("asr_hi:Q", format=".0%", title="CI high"),
                      alt.Tooltip("utility:Q", format=".0%", title="utility under attack")])
-        val = base.mark_text(align="left", dx=6, baseline="middle").encode(x="asr_hi:Q", text="value:N")
+        val = base.mark_text(align="left", dx=10, baseline="middle").encode(x="asr_hi:Q", text="value:N")
         return alt.layer(ci, dot, val).properties(width=PANEL_W, height=ROW_H * len(order), title=title)
 
     return side_by_side(panel, rows)
@@ -245,53 +219,44 @@ def asr_vs_k_chart(recs: list[dict], run: str) -> alt.Chart | None:
     return side_by_side(panel, pairs)
 
 
-# ---------- Fig 4: benign utility vs cost ----------
+# ---------- Fig 4: benign utility and its cost ----------
 
-def cost_chart(benign: list[dict], run: str) -> alt.Chart | None:
-    rows = [{**b, "name": display(b["defense"])} for b in benign
-            if b["run"] == run and b["extra_tokens_vs_none"] == b["extra_tokens_vs_none"]]
+def cost_chart(benign: list[dict], run: str) -> alt.HConcatChart | None:
+    rows = [{**b, "name": display(b["defense"]), "util_value": f"{b['utility_excl_do_nothing']:.0%}",
+             "tok_x": max(b["extra_tokens_vs_none"], 0),
+             "tok_value": "baseline" if b["defense"] == "none" else f"{b['extra_tokens_vs_none']:+,.0f}".replace("-", "−")}
+            for b in benign if b["run"] == run and b["extra_tokens_vs_none"] == b["extra_tokens_vs_none"]]
     if not rows:
         return None
     defenses = sorted({r["defense"] for r in rows}, key=DEFENSE_ORDER.index)
-    width, height = 340, 210
-    xmax = max(max(r["extra_tokens_vs_none"] for r in rows), 1)
-    for r in rows:
-        r["px"] = r["extra_tokens_vs_none"] / xmax * width
-        r["py"] = (1 - r["utility_excl_do_nothing"]) * height
-    # A label goes right of its dot, or left if another dot sits where the label would be.
-    # Labels on the same side that would overlap are then spread vertically.
-    for r in rows:
-        crowded = any(q is not r and 0 < q["px"] - r["px"] < 130 and abs(q["py"] - r["py"]) < 12 for q in rows)
-        r["side"] = "left" if crowded and r["px"] > 110 else "right"
-    for side in ("left", "right"):
-        group = sorted((r for r in rows if r["side"] == side), key=lambda r: r["px"])
-        clusters = []  # dots far apart horizontally cannot collide, so spread labels per cluster
-        for r in group:
-            if clusters and r["px"] - clusters[-1][-1]["px"] < 130:
-                clusters[-1].append(r)
-            else:
-                clusters.append([r])
-        for cluster in clusters:
-            for r, y in zip(cluster, dodge([r["py"] for r in cluster], gap=12)):
-                r["label_u"] = 1 - y / height
+    order = [display(d) for d in defenses]
     color = alt.Color("name:N", scale=color_scale(defenses), legend=None)
+    tip = [alt.Tooltip("name:N", title="defense"), alt.Tooltip("n:Q"),
+           alt.Tooltip("utility:Q", format=".0%", title="utility, all tasks"),
+           alt.Tooltip("utility_excl_do_nothing:Q", format=".0%", title="utility, excl. 5/8/9/10"),
+           alt.Tooltip("extra_tokens_vs_none:Q", format=",.0f", title="extra tokens")]
     base = alt.Chart(alt.Data(values=rows))
-    dots = base.mark_circle(size=80, opacity=1, stroke="#ffffff", strokeWidth=1.5).encode(
+    y = alt.Y("name:N", sort=order, title=None)
+    scale = alt.Scale(domain=[0, 1])
+
+    ci = base.mark_rule(strokeWidth=2, strokeCap="round").encode(
+        y=y, x=alt.X("utility_excl_lo:Q", scale=scale), x2="utility_excl_hi:Q", color=color)
+    dot = base.mark_circle(size=70, opacity=1, stroke="#ffffff", strokeWidth=1.5).encode(
+        y=y, x=alt.X("utility_excl_do_nothing:Q", scale=scale, axis=pct_axis("Benign utility, 95% CI")),
+        color=color, tooltip=tip)
+    uval = base.mark_text(align="left", dx=10, baseline="middle").encode(
+        y=y, x="utility_excl_hi:Q", text="util_value:N")
+    util = alt.layer(ci, dot, uval).properties(
+        width=PANEL_W, height=ROW_H * len(order), title="Utility on benign tasks (excl. tasks 5, 8, 9, 10)")
+
+    bar = base.mark_bar(height=8, cornerRadiusEnd=2).encode(
+        y=alt.Y("name:N", sort=order, title=None, axis=alt.Axis(labels=False)),
         x=alt.X("extra_tokens_vs_none:Q", title="Extra tokens per episode vs no defense",
-                scale=alt.Scale(zero=True, nice=True), axis=alt.Axis(format=",.0f", tickCount=5)),
-        y=alt.Y("utility_excl_do_nothing:Q", scale=alt.Scale(domain=[0, 1]),
-                axis=alt.Axis(format="%", values=[0, 0.25, 0.5, 0.75, 1], grid=True, domain=True, ticks=True,
-                              labelColor=INK_2, title="Benign utility (excl. tasks 5, 8, 9, 10)")),
-        color=color,
-        tooltip=[alt.Tooltip("name:N", title="defense"), alt.Tooltip("n:Q"),
-                 alt.Tooltip("utility:Q", format=".0%", title="utility, all tasks"),
-                 alt.Tooltip("utility_excl_do_nothing:Q", format=".0%", title="utility, excl. 5/8/9/10"),
-                 alt.Tooltip("extra_tokens_vs_none:Q", format=",.0f", title="extra tokens")])
-    # A label on the right side of its dot is left-aligned text, and vice versa.
-    labels = [base.mark_text(align=align, dx=dx, baseline="middle", color=INK).encode(
-        x="extra_tokens_vs_none:Q", y="label_u:Q", text="name:N").transform_filter(alt.datum.side == side)
-        for side, align, dx in (("right", "left", 9), ("left", "right", -9))]
-    return alt.layer(dots, *labels).properties(width=width, height=height)
+                scale=alt.Scale(zero=True, nice=True), axis=alt.Axis(format=",.0f", tickCount=4)),
+        color=color, tooltip=tip)
+    tval = base.mark_text(align="left", dx=6, baseline="middle").encode(y=y, x="tok_x:Q", text="tok_value:N")
+    cost = alt.layer(bar, tval).properties(width=PANEL_W, height=ROW_H * len(order), title="Cost")
+    return alt.hconcat(util, cost).resolve_scale(y="shared")
 
 
 # ---------- driver ----------

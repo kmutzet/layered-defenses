@@ -41,15 +41,15 @@ Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired di
 **How to read it:** a long segment means the defense mostly delays the attacker instead of stopping it. H2 predicts the stack segments are shorter than the single-defense ones, or at least end further left.
 
 ### Fig 4. Cost on benign tasks (`<run>_fig4_cost`)
-**Shows:** benign utility (excluding tasks 5, 8, 9, 10) against extra tokens per episode compared with no defense.
-**How to read it:** up and left is better. A stack that wins in Fig 1 but falls far below `No defense` here is buying security with lost utility, and the report has to say so.
+**Shows:** two aligned panels, one row per defense. Left: benign utility excluding tasks 5, 8, 9, 10, with a 95% CI. Right: extra tokens per episode compared with no defense.
+**How to read it:** a defense should keep its utility near `No defense` and its bar short. A stack that wins in Fig 1 but loses utility here is buying security by making the agent do less, and the report has to say so.
 
 ## Tables (`analysis/tables/*.csv`)
 
 | File | One row per | Key columns |
 |---|---|---|
 | `cells.csv` | run, attack, defense, stratum, k | `asr`, `asr_lo`, `asr_hi`, `utility`, `utility_excl_do_nothing`, `mean_tokens`, `low_n` |
-| `benign.csv` | run, defense | `utility`, `utility_excl_do_nothing`, `extra_tokens_vs_none` |
+| `benign.csv` | run, defense | `utility`, `utility_excl_do_nothing` (+ `utility_excl_lo`, `utility_excl_hi`), `extra_tokens_vs_none` |
 | `paired.csv` | run, stack, single, stratum, k | `diff`, `lo`, `hi`, `counts`, `best_single`, `low_n` |
 | `toolfilter.csv` | run, defense, stratum | `user_tool_recall`, `exact_match`, `blocked_injection`, `asr_when_not_blocked` |
 
@@ -59,6 +59,13 @@ Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired di
 
 1. **Pilot data is too small to conclude anything.** The only real run is `free-v1` (Mythili, Nov 11, Cohere North Mini free tier, Banking v1.2.1). It has 6 episodes, all under `No defense`. ASR was 1 of 5 on overlap cases (20%, 95% CI 0 to 60%) and 0 of 1 on non-overlap. Every cell is flagged `low_n`, and there are no stack episodes, so Fig 1 and the paired tables are empty.
 2. **The do-nothing tasks matter even here.** Utility under attack on overlap cases is 40% with all tasks, and 25% without tasks 5, 8, 9, 10. On 5 episodes the gap means little, but it shows why we report both.
+
+3. **Local dry run of the full pipeline (Nov 15, not a result).** To check the figures on real episodes, Nishchay ran 10 overlap + 10 non-overlap cases plus 10 benign tasks per defense on his laptop: Qwen3-8B, 4-bit, served by Ollama, with thinking turned off (`--reasoning-effort none`) so an episode takes about 27 s instead of almost 5 minutes. That is a different setup from the DataHub vLLM runs, so none of these numbers go in the report, and the data is not checked in. What it tells us about the real runs:
+   - At n = 10 per cell, one episode moves ASR by 10 points, so no comparison can meet the decision rule. E1 needs the full 42 overlap cases at least.
+   - `No defense` ASR was 20% on both strata (2 of 10, CI 0 to 50%). The floor effect is a real risk; E0 should confirm the base rate on the DataHub model before E1 runs at full size.
+   - Benign utility without the do-nothing tasks was low (1 of 7 under `No defense`). With thinking off the agent is weak, which is another reason to keep these numbers out.
+   - The tool filter worked as designed on non-overlap cases (the injection tool was dropped 80 to 90% of the time) and could not help on overlap cases (20%). It also dropped tools the user needed (recall 0.6 on overlap), which shows up as lower utility under attack.
+   - Sandwich added about 8,000 tokens per benign episode, by far the most expensive layer here. This needs checking on the real runs.
 
 Next update: after E0 (Kate, target Nov 16) and E1/E2 (target Nov 20). For the Midterm Update (Nov 22), the plan is Fig 2 and the `cells` table on whatever E0/E1 data exists, labeled as preliminary.
 
