@@ -43,7 +43,7 @@ class TestFigures(unittest.TestCase):
         recs = [{**rec("none", OV[0], True, True), "run": "x", "suite": "banking", "attack": "a"}]
         self.assertIsNone(figures.asr_vs_k_chart(recs, "x"))
 
-    def test_main_writes_all_three_figures(self):
+    def test_main_writes_all_four_figures(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             recs = [adaptive(d, c, c in OV, 2 if d == "none" else None)
@@ -55,7 +55,7 @@ class TestFigures(unittest.TestCase):
             d = write_run(root, "run1", recs)
             out = root / "figs"
             self.assertEqual(figures.main([str(d), "--out", str(out), "--formats", "html", "--bootstrap", "50"]), 0)
-            for stem in ("asr", "asr_vs_k", "cost_utility"):
+            for stem in ("fig1_stack_effect", "fig2_asr", "fig3_asr_vs_k", "fig4_cost"):
                 self.assertTrue((out / f"run1_{stem}.html").exists(), stem)
 
 
