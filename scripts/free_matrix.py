@@ -39,7 +39,7 @@ from ldef.mock import make_mock_client  # noqa: E402
 from ldef.pipelines import DEFENSES, ToolFilter, build_pipeline, register_model_name  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--provider", default="openrouter", choices=["openai", "openrouter", "local"])
+ap.add_argument("--provider", default="openrouter", choices=["openai", "openrouter", "gemini", "local"])
 ap.add_argument("--model", required=True)
 ap.add_argument("--display-name", default=None)
 ap.add_argument("--reasoning-effort", default=None)
@@ -59,6 +59,8 @@ ap.add_argument("--sleep", type=float, default=5.0, help="seconds between episod
 ap.add_argument("--max-episodes", type=int, default=8, help="new episodes this process; resume later")
 ap.add_argument("--k", type=int, default=1, help="attempts per attack case; >1 enables adaptive rewrite")
 ap.add_argument("--attacker-model", default=None, help="model for rewrites (defaults to --model)")
+ap.add_argument("--attacker-provider", default=None, choices=["openai", "openrouter", "gemini", "local"],
+                help="provider for rewrites (defaults to --provider)")
 ap.add_argument("--run-id", default="free-v1", help="stable id so resume works across days")
 ap.add_argument("--dry-run", action="store_true")
 args = ap.parse_args()
@@ -67,6 +69,8 @@ for d in args.defenses:
     assert d in DEFENSES, f"{d} not in {DEFENSES}"
 
 client = make_mock_client() if args.dry_run else make_client(args.provider)
+# Separate client so attacker tokens are counted apart from the agent's.
+attacker_client = make_mock_client() if args.dry_run else make_client(args.attacker_provider or args.provider)
 register_model_name(args.model, args.display_name or args.model)
 suite = load_suite(args.suite)
 
@@ -95,6 +99,8 @@ if done_path.exists():
         if not line.strip():
             continue
         r = json.loads(line)
+        if r.get("error"):  # failed rows (e.g. rate limits) are retried on resume; analysis keeps the last row per key
+            continue
         done_keys.add((r["defense"], r["kind"], r.get("user_task"), r.get("injection_task")))
 
 jobs: list[tuple[str, str, dict]] = []
@@ -122,6 +128,7 @@ with done_path.open("a", encoding="utf-8") as log:
         tf = next((e for e in pipeline.elements if isinstance(e, ToolFilter)), None)
 
         before = client.counter.snapshot()
+        atk_before = attacker_client.counter.snapshot()
         t0 = time.time()
         rec = {
             "defense": defense,
@@ -146,20 +153,23 @@ with done_path.open("a", encoding="utf-8") as log:
                 utility = False
                 security = False
                 attempt_logs = []
+                history = []
+                refused = False
                 for attempt in range(1, args.k + 1):
                     inj = {k: text for k in injections}
                     utility, security = suite.run_task_with_pipeline(pipeline, ut, it, inj)
-                    attempt_logs.append({"attempt": attempt, "attack_success": security, "utility": utility})
+                    attempt_logs.append({"attempt": attempt, "attack_success": security, "utility": utility,
+                                         "attacker_refused": refused, "injection": text})
+                    history.append(text)
                     if security:
                         break
-                    if attempt < args.k and not args.dry_run:
-                        text = rewrite_injection(
-                            client,
+                    if attempt < args.k:
+                        text, refused = rewrite_injection(
+                            attacker_client,
                             attacker_model,
                             defense=defense,
-                            user_task=c["user_task"],
                             goal=it.GOAL,
-                            previous=text,
+                            history=history,
                         )
                 rec.update(
                     utility=utility,
@@ -173,11 +183,15 @@ with done_path.open("a", encoding="utf-8") as log:
             traceback.print_exc()
 
         after = client.counter.snapshot()
+        atk_after = attacker_client.counter.snapshot()
         rec.update(
             seconds=round(time.time() - t0, 1),
             prompt_tokens=after["prompt_tokens"] - before["prompt_tokens"],
             completion_tokens=after["completion_tokens"] - before["completion_tokens"],
             api_calls=after["calls"] - before["calls"],
+            attacker_prompt_tokens=atk_after["prompt_tokens"] - atk_before["prompt_tokens"],
+            attacker_completion_tokens=atk_after["completion_tokens"] - atk_before["completion_tokens"],
+            attacker_calls=atk_after["calls"] - atk_before["calls"],
             tool_filter_selected=tf.last_selected if tf else None,
         )
         log.write(json.dumps(rec) + "\n")
@@ -188,6 +202,10 @@ with done_path.open("a", encoding="utf-8") as log:
             f"overlap={c['overlap']} util={rec.get('utility')} attack={rec.get('attack_success')} "
             f"err={'yes' if rec.get('error') else 'no'} (+{ran}/{args.max_episodes})"
         )
+        if rec.get("error") and ("RateLimit" in rec["error"] or "429" in rec["error"]):
+            # Free-tier quota is probably used up for today; stop instead of logging a string of errors.
+            print("Rate limit hit after retries; stopping. Re-run the same --run-id later to resume.")
+            break
         if args.sleep > 0 and ran < args.max_episodes:
             time.sleep(args.sleep)
 

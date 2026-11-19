@@ -11,6 +11,8 @@ import openai
 PROVIDERS = {
     "openai": {"base_url": None, "key_env": "OPENAI_API_KEY"},
     "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY"},
+    # Google AI Studio's OpenAI-compatible endpoint (free tier; key from aistudio.google.com/apikey).
+    "gemini": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai/", "key_env": "GEMINI_API_KEY"},
     # An open-weight model served with vLLM's OpenAI-compatible server (e.g. on UCSD DataHub/DSMLP).
     "local": {"base_url": os.environ.get("LOCAL_BASE_URL", "http://localhost:8000/v1"), "key_env": None},
 }
