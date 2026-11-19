@@ -179,7 +179,7 @@ with done_path.open("a", encoding="utf-8") as log:
                     error=None,
                 )
         except Exception as e:
-            rec.update(utility=None, attack_success=None, attempts=0, error=f"{type(e).__name__}: {e}"[:500])
+            rec.update(utility=None, attack_success=None, attempts=0, error=f"{type(e).__name__}: {e} {getattr(e, 'body', '') or ''}"[:500])
             traceback.print_exc()
 
         after = client.counter.snapshot()
