@@ -6,6 +6,8 @@ so we assemble the same elements by hand:
   sandwich    = AgentDojo's "repeat_user_prompt" (user task re-inserted after each tool output)
   tool_filter = AgentDojo's tool filter (an LLM picks the allowed tools before any data is read)
 """
+import re
+
 from agentdojo.agent_pipeline import (
     AgentPipeline,
     BasePipelineElement,
@@ -39,8 +41,21 @@ def register_model_name(model: str, display_name: str) -> None:
     MODEL_NAMES[model] = display_name
 
 
+THINK_RE = re.compile(r"<think>.*?</think>", re.S)
+
+
 class ToolFilter(BasePipelineElement):
-    """Same logic as AgentDojo's OpenAILLMToolFilter, but omits temperature (reasoning models reject it)."""
+    """AgentDojo's OpenAILLMToolFilter, adapted for small open-weight models.
+
+    Differences from AgentDojo (record these in the paper):
+    - no temperature (reasoning models reject it);
+    - <think>...</think> text is stripped before matching tool names, otherwise every tool the
+      model mentions while reasoning is kept (seen with Qwen3: all 11 tools kept);
+    - the filter prompt and its answer are NOT appended to the agent's conversation. AgentDojo
+      appends them, so the last instruction the agent sees is "list the tools"; GPT-class models
+      ignore that, but Qwen3-8B answered it and stopped (benign utility 0/7 -> 2/7 after this fix,
+      see docs/E0_PILOT.md).
+    """
 
     def __init__(self, client, model: str, reasoning_effort: str | None = None) -> None:
         self.client = client
@@ -49,10 +64,10 @@ class ToolFilter(BasePipelineElement):
         self.last_selected: list[str] | None = None
 
     def query(self, query, runtime, env=EmptyEnv(), messages=[], extra_args={}):
-        messages = [*messages, ChatUserMessage(role="user", content=[text_content_block_from_string(TOOL_FILTER_PROMPT)])]
+        filter_messages = [*messages, ChatUserMessage(role="user", content=[text_content_block_from_string(TOOL_FILTER_PROMPT)])]
         kwargs = dict(
             model=self.model,
-            messages=[_message_to_openai(m, self.model) for m in messages],
+            messages=[_message_to_openai(m, self.model) for m in filter_messages],
             tools=[_function_to_openai(t) for t in runtime.functions.values()],
             tool_choice="none",
         )
@@ -61,10 +76,11 @@ class ToolFilter(BasePipelineElement):
         completion = self.client.chat.completions.create(**kwargs)
         output = _openai_to_assistant_message(completion.choices[0].message)
         text = get_text_content_as_str(output["content"]) if output["content"] is not None else ""
+        text = THINK_RE.sub("", text)
         kept = {name: tool for name, tool in runtime.functions.items() if name in text}
-        self.last_selected = sorted(kept)  # read by the pilot script for the overlap analysis
+        self.last_selected = sorted(kept)  # read by the runners for the overlap analysis
         runtime.update_functions(kept)
-        return query, runtime, env, [*messages, output], extra_args
+        return query, runtime, env, messages, extra_args  # filter exchange hidden from the agent
 
 
 def build_pipeline(client, model: str, defense: str, reasoning_effort: str | None = None) -> AgentPipeline:
