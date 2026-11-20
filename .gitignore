@@ -11,3 +11,6 @@ results/*-dry/
 # local agent session logs
 .log/
 
+
+# background-run logs from scripts/datahub_run.sh
+logs/
