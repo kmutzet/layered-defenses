@@ -26,7 +26,7 @@ import traceback
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from dotenv import load_dotenv  # noqa: E402
 
-load_dotenv(override=True)
+load_dotenv()  # shell env wins, so `LOCAL_BASE_URL=... python ...` is not silently overridden by .env
 
 from agentdojo.attacks.attack_registry import load_attack  # noqa: E402
 
@@ -99,7 +99,7 @@ if done_path.exists():
         if not line.strip():
             continue
         r = json.loads(line)
-        if r.get("error"):  # failed rows (e.g. rate limits) are retried on resume; analysis keeps the last row per key
+        if r.get("error"):  # errored rows (rate limits, timeouts, dead server) are retried on resume
             continue
         done_keys.add((r["defense"], r["kind"], r.get("user_task"), r.get("injection_task")))
 

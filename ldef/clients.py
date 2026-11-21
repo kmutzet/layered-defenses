@@ -13,8 +13,9 @@ PROVIDERS = {
     "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY"},
     # Google AI Studio's OpenAI-compatible endpoint (free tier; key from aistudio.google.com/apikey).
     "gemini": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai/", "key_env": "GEMINI_API_KEY"},
-    # An open-weight model served with vLLM's OpenAI-compatible server (e.g. on UCSD DataHub/DSMLP).
-    "local": {"base_url": os.environ.get("LOCAL_BASE_URL", "http://localhost:8000/v1"), "key_env": None},
+    # An open-weight model behind an OpenAI-compatible server: Ollama 0.9.6 on DataHub (pinned) or a laptop,
+    # or vLLM on NRP (k8s/run_e3.sh sets LOCAL_BASE_URL).
+    "local": {"base_url": os.environ.get("LOCAL_BASE_URL", "http://localhost:11434/v1"), "key_env": None},
 }
 
 

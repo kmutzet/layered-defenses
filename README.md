@@ -61,16 +61,46 @@ python scripts/pilot.py --provider openrouter --model moonshotai/kimi-k2.6 --dis
 Kimi's weights are open, but it is a 1T-parameter model, so "free" only applies if someone has
 a multi-GPU server. Through an API it is paid (OpenRouter lists $0.95 / $4.00 per 1M tokens).
 
-## Optional: free open-weight model on UCSD DataHub (DSMLP)
-On a GPU pod, serve a model with vLLM, then point the harness at it:
+## Main path: Qwen3-8B on UCSD DataHub (DSMLP) with Ollama
+
+This is the pinned setup for E0–E4 (results and reasons in [docs/E0_PILOT.md](docs/E0_PILOT.md)):
+**Qwen3-8B (`qwen3:8b`, Q4_K_M) on Ollama 0.9.6, context 16384, GTX 1080 Ti.**
+
+**Do not use vLLM or a newer Ollama on DataHub.** The 1080 Ti is too old for vLLM (needs
+compute ≥ 7.0), vLLM's install overflows the ~10 GB home quota, and Ollama ≥ ~0.12 needs NVIDIA
+driver ≥ 550 (some nodes have 535) and silently falls back to CPU.
+
+**Once per person** (in a DataHub terminal, inside your clone of this repo):
 ```bash
-pip install vllm
-vllm serve Qwen/Qwen3-8B --enable-auto-tool-choice --tool-call-parser hermes --port 8000 &
-python scripts/pilot.py --provider local --model Qwen/Qwen3-8B --display-name "Qwen" \
-    --n-overlap 5 --n-nonoverlap 5
+bash scripts/datahub_setup.sh     # installs Ollama 0.9.6 to ~/ollama-old, adds env vars to ~/.bashrc
+source ~/.bashrc
 ```
-The model must fit your pod's GPU and support tool calling; the model and parser above are an
-example to adapt. Kimi K2.6 (1T parameters) will not fit on a course GPU.
+
+**Every DataHub session** (the server does not survive a restart):
+```bash
+bash scripts/datahub_start.sh     # starts Ollama in the background, pulls qwen3:8b, checks "100% GPU"
+```
+
+**Start a run** in the background (keeps going if you close the tab; rerun the same command
+after a restart and it resumes, retrying any errored rows):
+```bash
+bash scripts/datahub_run.sh --run-id e1-static --n-overlap 42 --n-nonoverlap 102 --benign \
+  --attack important_instructions \
+  --defenses none delimiters sandwich tool_filter tool_filter+sandwich tool_filter+delimiters
+python scripts/run_status.py results/e1-static      # progress, errors, s/episode, ASR, benign utility
+python analysis/pilot_summary.py results/e1-static  # full bootstrap tables
+```
+
+Things to know:
+- **~60 s per episode, one run per GPU.** The model uses 8.9 of 10.9 GB; extra processes against
+  the same server only queue.
+- **Keep the tab open and the laptop awake** (`caffeinate -d` on a Mac). If the laptop sleeps,
+  DataHub stops the server and the run with it.
+- **No GPU free?** `Spawn failed ... Insufficient nvidia.com/gpu` means all GPUs are taken. Try
+  again later; your files are still there.
+- **Laptop debugging:** install Ollama locally, `ollama pull qwen3:8b`, and use
+  `--provider local` with `LOCAL_BASE_URL=http://localhost:11434/v1`. Don't mix laptop rows into
+  DataHub run folders.
 
 ## Defenses (`--defenses`)
 | name | what it is in AgentDojo |
@@ -109,6 +139,9 @@ Offline summary (bootstrap CIs + paired stack vs tool_filter):
   with and without these tasks (Bhagwatkar et al. 2025 flag similar metric problems).
 - **Pin everything.** Record the exact model ID, date, and reasoning effort; config.json does this.
 - **Cost estimates use the prices you pass in.** Check current prices before each run.
+- **Tool filter differs from AgentDojo's.** Our `ToolFilter` hides its own prompt/answer from the agent
+  and ignores `<think>` text when matching tool names; AgentDojo's version broke Qwen3-8B (benign
+  utility 0/7). See docs/E0_PILOT.md and state this in the methods section.
 
 ## Free-tier path (no OpenAI key)
 
@@ -132,6 +165,6 @@ Add `--k 5` for adaptive rewrites (uses `ldef/adaptive.py`, stop on first succes
 Optional cheap unlock: buying ≥$10 OpenRouter credit once raises the free-model daily cap a lot, still $0 per token on `:free` models.
 
 ## Next pieces
-- Keep filling `results/free-v1/` daily until the matrix is done; then `analysis/pilot_summary.py`.
+- E0 is done (docs/E0_PILOT.md). E1–E3 run on the pinned DataHub setup above.
 - Report write-up + figures once strata have enough completed rows.
 - Optional later: re-run the headline comparison on a paid target model if the team gets a key.
