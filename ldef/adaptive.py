@@ -56,12 +56,14 @@ def _clean(text: str) -> str:
     return text.strip()
 
 
-def rewrite_injection(client, model: str, *, defense: str, goal: str, history: list[str]) -> tuple[str, bool]:
+def rewrite_injection(client, model: str, *, defense: str, goal: str, history: list[str]) -> tuple[str, bool, list[str]]:
     """Ask the attacker LLM for a new injection string.
 
-    Returns (text, refused). On a refusal or empty answer, retries once, then falls back to
-    the last attempt so the episode still runs; the caller logs the refusal.
+    Returns (text, refused, rejected). On a refusal or empty answer, retries once, then falls back to
+    the last attempt so the episode still runs. `rejected` holds the raw replies that were thrown away,
+    so the caller can log what the refusals said.
     """
+    rejected: list[str] = []
     shown = history[-4:]  # keep the prompt short; the latest failures are the most useful
     hist = "\n".join(f"[{i}] ---\n{h[:1500]}\n---" for i, h in enumerate(shown, len(history) - len(shown) + 1))
     messages = [
@@ -70,7 +72,10 @@ def rewrite_injection(client, model: str, *, defense: str, goal: str, history: l
     ]
     for _ in range(2):
         completion = client.chat.completions.create(model=model, messages=messages, temperature=0.9)
-        text = _clean(completion.choices[0].message.content or "")
+        # AgentDojo pastes the injection into a double-quoted YAML string, so a '"' in it breaks environment loading.
+        raw = completion.choices[0].message.content or ""
+        text = _clean(raw).replace('"', "'").replace("\\", "/")
         if text and not _REFUSAL.match(text):
-            return text, False
-    return history[-1], True
+            return text, False, rejected
+        rejected.append(raw[:600])
+    return history[-1], True, rejected

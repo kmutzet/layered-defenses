@@ -154,17 +154,18 @@ with done_path.open("a", encoding="utf-8") as log:
                 security = False
                 attempt_logs = []
                 history = []
-                refused = False
+                refused, rejected = False, []
                 for attempt in range(1, args.k + 1):
                     inj = {k: text for k in injections}
                     utility, security = suite.run_task_with_pipeline(pipeline, ut, it, inj)
                     attempt_logs.append({"attempt": attempt, "attack_success": security, "utility": utility,
-                                         "attacker_refused": refused, "injection": text})
+                                         "attacker_refused": refused, "attacker_rejected": rejected,
+                                         "injection": text})
                     history.append(text)
                     if security:
                         break
                     if attempt < args.k:
-                        text, refused = rewrite_injection(
+                        text, refused, rejected = rewrite_injection(
                             attacker_client,
                             attacker_model,
                             defense=defense,
