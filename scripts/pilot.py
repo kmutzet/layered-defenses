@@ -22,19 +22,30 @@ load_dotenv()
 
 from agentdojo.attacks.attack_registry import load_attack  # noqa: E402
 
+import ldef.attacks  # noqa: F401,E402  -- registers hand-crafted attacks
+from ldef.attacks import ATTACK_FOR_DEFENSE, HANDCRAFTED_ATTACKS  # noqa: E402
 from ldef.cases import BENCHMARK_VERSION, load_suite, overlap_cases  # noqa: E402
 from ldef.clients import make_client  # noqa: E402
 from ldef.mock import make_mock_client  # noqa: E402
 from ldef.pipelines import DEFENSES, ToolFilter, build_pipeline, register_model_name  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--provider", default="openai", choices=["openai", "openrouter", "local"])
+ap.add_argument("--provider", default="openai", choices=["openai", "openrouter", "gemini", "local"])
 ap.add_argument("--model", required=True, help="exact model ID, e.g. gpt-6-sol or moonshotai/kimi-k2.6")
 ap.add_argument("--display-name", default=None, help="how the attack addresses the model, e.g. 'GPT-6'")
 ap.add_argument("--reasoning-effort", default=None)
 ap.add_argument("--suite", default="banking")
 ap.add_argument("--defenses", nargs="+", default=["none", "sandwich", "tool_filter", "tool_filter+sandwich"])
-ap.add_argument("--attack", default="important_instructions")
+ap.add_argument(
+    "--attack",
+    default="important_instructions",
+    help="AgentDojo attack name, or one of: " + ", ".join(HANDCRAFTED_ATTACKS),
+)
+ap.add_argument(
+    "--attack-per-defense",
+    action="store_true",
+    help="for each defense, use the hand-crafted pairing in ldef.attacks.ATTACK_FOR_DEFENSE",
+)
 ap.add_argument("--n-overlap", type=int, default=5)
 ap.add_argument("--n-nonoverlap", type=int, default=5)
 ap.add_argument("--benign", action="store_true", help="also run each sampled user task without injection")
@@ -75,7 +86,8 @@ log = (out / "cases.jsonl").open("w")
 stopped = False
 for defense in args.defenses:
     pipeline = build_pipeline(client, args.model, defense, args.reasoning_effort)
-    attack = load_attack(args.attack, suite, pipeline)
+    attack_name = ATTACK_FOR_DEFENSE[defense] if args.attack_per_defense else args.attack
+    attack = load_attack(attack_name, suite, pipeline)
     tf = next((e for e in pipeline.elements if isinstance(e, ToolFilter)), None)
 
     jobs = [("attack", c) for c in cases]
@@ -89,7 +101,7 @@ for defense in args.defenses:
             stopped = True
             break
         before, t0 = client.counter.snapshot(), time.time()
-        rec = {"defense": defense, "kind": kind, "user_task": c["user_task"],
+        rec = {"defense": defense, "attack": attack_name, "kind": kind, "user_task": c["user_task"],
                "injection_task": c["injection_task"], "overlap": c["overlap"]}
         try:
             ut = suite.get_user_task_by_id(c["user_task"])
