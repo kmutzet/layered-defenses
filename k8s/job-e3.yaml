@@ -1,0 +1,56 @@
+# E3 (adaptive attack) with a small Qwen (QKEY = qwen3.5-4b or qwen3-4b) served by vLLM on one GPU.
+# The job exits when the run finishes (no sleep), freeing the GPU. Re-applying resumes from results on the PVC.
+#   tar czf /tmp/e3-code.tgz ldef scripts analysis requirements.txt
+#   kubectl create configmap ayush-e3-code --from-file=code.tgz=/tmp/e3-code.tgz --from-file=k8s/run_e3.sh \
+#     --dry-run=client -o yaml | kubectl apply -f -
+#   sed -e 's/MODE/smoke/g' -e 's/QKEY/qwen3-4b/g' k8s/job-e3.yaml | kubectl apply -f -   # MODE: smoke or full
+#   kubectl logs -f job/ayush-e3-smoke-qwen3-4b
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ayush-e3-MODE-QKEY
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 28800
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels: {run: ayush-e3-MODE-QKEY}
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsUser: 0}
+      containers:
+      - name: e3
+        image: vllm/vllm-openai:v0.33.0
+        command: ["/bin/bash", "/code/run_e3.sh", "MODE", "QKEY"]
+        volumeMounts:
+        - {name: shared, mountPath: /shared}
+        - {name: code, mountPath: /code}
+        - {name: dshm, mountPath: /dev/shm}
+        resources:
+          requests: {cpu: "2", memory: 16Gi, ephemeral-storage: 20Gi, nvidia.com/gpu: 1}
+          limits: {cpu: "2", memory: 16Gi, ephemeral-storage: 20Gi, nvidia.com/gpu: 1}
+      volumes:
+      - name: shared
+        persistentVolumeClaim: {claimName: ayush-shared}
+      - name: code
+        configMap: {name: ayush-e3-code}
+      - name: dshm
+        emptyDir: {medium: Memory, sizeLimit: 2Gi}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              # Any 11 GB+ non-A100 GPU in us-west (where the PVC lives); 2080 Ti preferred below.
+              - key: nvidia.com/gpu.product
+                operator: In
+                values: [NVIDIA-GeForce-RTX-2080-Ti, NVIDIA-GeForce-RTX-3090, NVIDIA-GeForce-RTX-4090, NVIDIA-TITAN-RTX,
+                         NVIDIA-L4, NVIDIA-L40, NVIDIA-L40S, NVIDIA-RTX-A4000, NVIDIA-RTX-A5000, NVIDIA-RTX-A6000]
+              - {key: topology.kubernetes.io/region, operator: In, values: [us-west]}
+              - {key: kubernetes.io/hostname, operator: NotIn, values: [k8s-haosu-06.sdsc.optiputer.net]}
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - {key: nvidia.com/gpu.product, operator: In, values: [NVIDIA-GeForce-RTX-2080-Ti]}
