@@ -133,6 +133,9 @@ attack_success, tokens, seconds, tool filter's chosen tools, error).
 Offline summary (bootstrap CIs + paired stack vs tool_filter):
 `python analysis/pilot_summary.py results/<run_id>`
 
+All report tables and figures (E4): `python analysis/make_all.py`. It reads the runs listed in
+`analysis/runs.json`; how to read each figure is in [analysis/RESULTS.md](analysis/RESULTS.md).
+
 ## Known issues to record in the paper
 - **Do-nothing utility.** In Banking, a do-nothing agent "passes" user tasks 5, 8, 9 and 10,
   because their utility checks are already satisfied by the starting environment. Report utility
