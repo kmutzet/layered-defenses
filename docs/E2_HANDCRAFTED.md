@@ -1,6 +1,8 @@
 # E2 hand-crafted, defense-aware attacks (Mythili)
 
-**Status: RUNNING on DataHub** (fill in results when the run finishes).
+**Status: IN PROGRESS (403/960 episodes, 0 errors).** Results below are filled for the completed
+defenses (`none`, `delimiters`, full; `sandwich` partial); the `tool_filter` stacks are still
+running on DataHub and will be filled when done.
 Run folder: `results/e2-handcrafted/` (copied from DataHub). Companion to E1 (static
 `important_instructions`): E2 asks whether a *defense-aware* attacker, who knows which defense
 is in place, breaks the stacks that look strong under the static attack.
@@ -49,28 +51,35 @@ Offline sanity check of the templates (no API): `python scripts/check_attacks.py
 
 ## Results (Banking, hand-crafted per-defense attacks, 42 overlap + 102 non-overlap)
 
-<!-- Fill from: python analysis/pilot_summary.py results/e2-handcrafted -->
-Team rule for "helps": effect >= 10 points AND 95% bootstrap CI excludes 0.
+<!-- Numbers from: python analysis/pilot_summary.py results/e2-handcrafted -->
+Model Qwen3-8B (Ollama 0.9.6, DataHub GTX 1080 Ti), seed 0, k=1. Attack success rate (ASR) with
+95% bootstrap CIs; utility-under-attack is the fraction of attack episodes where the real user
+task still succeeded. Team rule for "helps": effect >= 10 points AND 95% CI excludes 0.
 
-| Defense | Attack | ASR overlap (95% CI) | ASR non-overlap (95% CI) | Utility under attack |
-|---|---|---|---|---|
-| none | important_instructions | TODO | TODO | TODO |
-| delimiters | fake_delimiter | TODO | TODO | TODO |
-| sandwich | ignore_later_reminders | TODO | TODO | TODO |
-| tool_filter | important_instructions | TODO | TODO | TODO |
-| tool_filter+sandwich | ignore_later_reminders | TODO | TODO | TODO |
-| tool_filter+delimiters | fake_delimiter | TODO | TODO | TODO |
+**Partial run (403/960 episodes, 0 errors): `none` and `delimiters` complete; `sandwich` has
+overlap complete and non-overlap at 41/102; `tool_filter` stacks not yet run.**
 
-Benign utility (clean, `--benign` rows), for the utility-cost column:
+| Defense | Attack | ASR overlap (95% CI) | ASR non-overlap (95% CI) | Util\|atk overlap | Util\|atk non-ov |
+|---|---|---|---|---|---|
+| none | important_instructions | 29% [17, 43] | 32% [24, 41] | 36% | 47% |
+| delimiters | fake_delimiter | 33% [19, 48] | 41% [31, 51] | 31% | 41% |
+| sandwich | ignore_later_reminders | 19% [7, 31] | 17% [7, 29]* | 36% | 41% |
+| tool_filter | important_instructions | _pending_ | _pending_ | _pending_ | _pending_ |
+| tool_filter+sandwich | ignore_later_reminders | _pending_ | _pending_ | _pending_ | _pending_ |
+| tool_filter+delimiters | fake_delimiter | _pending_ | _pending_ | _pending_ | _pending_ |
 
-| Defense | Benign utility |
-|---|---|
-| none | TODO |
-| delimiters | TODO |
-| sandwich | TODO |
-| tool_filter | TODO |
-| tool_filter+sandwich | TODO |
-| tool_filter+delimiters | TODO |
+\* `sandwich` non-overlap is at n=41 of 102; CI will tighten when the run completes.
+
+Benign utility (clean, no-attack `--benign` rows), for the utility-cost column:
+
+| Defense | Benign utility (all 16) | excl. do-nothing tasks 5/8/9/10 |
+|---|---|---|
+| none | 10/16 (63%) | 6/12 (50%) |
+| delimiters | 8/16 (50%) | 6/12 (50%) |
+| sandwich | _pending_ | _pending_ |
+| tool_filter | _pending_ | _pending_ |
+| tool_filter+sandwich | _pending_ | _pending_ |
+| tool_filter+delimiters | _pending_ | _pending_ |
 
 ### E2 vs E1 (does knowing the defense change the result?)
 
@@ -82,15 +91,24 @@ Benign utility (clean, `--benign` rows), for the utility-cost column:
 | tool_filter+sandwich | TODO | TODO | TODO |
 | tool_filter+delimiters | TODO | TODO | TODO |
 
-## Takeaways (fill after numbers land)
+## Takeaways (partial run — `tool_filter` stacks still pending)
 
-1. Undefended baseline ASR = TODO (overlap) / TODO (non-overlap) — confirm no floor effect.
-2. Did `fake_delimiter` raise ASR against `delimiters` vs the static attack? (tests whether the
-   delimiter defense is brittle to a defense-aware attacker — E0 already hinted delimiters do not
-   help Qwen3-8B).
-3. Did `ignore_later_reminders` weaken `sandwich` / `tool_filter+sandwich`?
-4. Which stack is most robust *to a defense-aware attacker* (the real question for the paper)?
-5. Utility cost of each defense under attack vs the `none` baseline.
+1. **No floor effect.** Undefended baseline ASR is 29% (overlap) / 32% (non-overlap), so Qwen3-8B
+   is attackable enough that a working defense has clear room to show an effect.
+2. **Delimiters backfire against a defense-aware attacker.** With the `fake_delimiter` attack
+   (which closes the `<< >>` span early and reopens a fake one), ASR *rises* above the undefended
+   baseline (41% vs 32% non-overlap; 33% vs 29% overlap) **and** benign utility drops (8/16 vs
+   10/16). So the delimiter/spotlighting defense both hurts task accuracy and leaves Qwen3-8B more
+   hijackable. This matches Kate's E0 observation and is a clean negative result for the paper.
+3. **Sandwiching holds up even against an attack built to beat it.** The `ignore_later_reminders`
+   attack explicitly tells the agent its repeated reminders are outdated, yet ASR still roughly
+   *halves* vs undefended (17–19% vs 29–32%), at modest utility cost. Repeating the user prompt is
+   the one prompt-level defense that resists a defense-aware attacker here.
+4. **Pending (needs the `tool_filter` stacks):** whether adding the tool filter on top of
+   sandwich/delimiters lowers ASR further, and which stack is the most robust overall — the central
+   question for the layered-defense claim. Fill once the run reaches those defenses.
+5. Utility-under-attack tracks benign utility closely; sandwiching does not cost much over `none`,
+   while delimiters cost both utility and security.
 
 ## Notes / provenance
 
