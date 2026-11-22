@@ -75,7 +75,7 @@ These match the table in `docs/E0_PILOT.md`.
 ### E3 minimum run (Ayush, Nov 20): Qwen3-4B on NRP, k = 3, 20 + 20 cases, tool filter vs Tool filter + Sandwich
 
 6. **The adaptive attacker barely gains.** Going from k = 1 to k = 3 adds 5 points for both defenses on both strata (Fig 3). These match the numbers Mythili checked on PR #4.
-7. **The stack is not clearly better under adaptation.** Tool filter + Sandwich vs the tool filter: +10 points on overlap (CI −10 to +30) and 0 on non-overlap.
+7. **The stack is not clearly better under adaptation, but the direction fits H3.** Tool filter + Sandwich vs the tool filter: +10 points on overlap (CI −10 to +30) and 0 on non-overlap. Almost every successful attack is on overlap cases, where the filter cannot remove the attacker's tool. These numbers match the table in #4.
 8. **Different model.** E3 used Qwen3-4B, not the pinned Qwen3-8B, so its numbers cannot be compared with E0's. On Qwen3-4B the filter keeps about 4 extra tools on overlap cases and never matches the ground truth exactly, so it is much looser than on Qwen3-8B.
 
 ### What this means for the next runs
