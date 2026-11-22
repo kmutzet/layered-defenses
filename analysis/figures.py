@@ -3,6 +3,7 @@
 Usage:
   python analysis/figures.py results/e1-static results/e3-adaptive
   python analysis/figures.py results/*/ --out analysis/figures --formats pdf svg png html
+  python analysis/figures.py e3=results/e3-min-qwen3-4b-tf,results/e3-min-qwen3-4b-tfs
 
 Figures, one set per run (no titles inside; captions live in analysis/RESULTS.md and the paper):
   <run>_fig1_stack_effect.*  paired ASR difference, stack vs each of its layers, 95% CI, with the 10-point rule
@@ -272,13 +273,13 @@ def save(chart: alt.Chart, out: pathlib.Path, stem: str, formats: list[str]) -> 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("run_dirs", nargs="+", type=pathlib.Path)
+    ap.add_argument("runs", nargs="+", help="results/<run_id> folders, or NAME=dir1,dir2,... (see e4.py)")
     ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("analysis/figures"))
     ap.add_argument("--formats", nargs="+", default=["pdf", "svg", "png"], choices=["pdf", "svg", "png", "html"])
     ap.add_argument("--bootstrap", type=int, default=2000)
     args = ap.parse_args(argv)
 
-    recs = [r for d in args.run_dirs if (d / "cases.jsonl").exists() for r in e4.load_run(d)]
+    recs = [r for spec in args.runs for r in e4.load_runs(spec)]
     if not recs:
         print("no records found", file=sys.stderr)
         return 1

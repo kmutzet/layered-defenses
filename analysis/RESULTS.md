@@ -1,6 +1,6 @@
 # E4 Results: layered defenses on AgentDojo Banking
 
-Status (Nov 15): the analysis pipeline and figures are ready, but there are **no real stack runs yet**. The findings below are only what the data we have supports. They get filled in as E0 to E3 land. Figures are not checked in until they come from real runs.
+Status (Nov 22): E0 (Kate) and the minimum E3 run (Ayush) are in. Both are small (10 to 20 cases per stratum), so the findings below are preliminary and no stack effect meets the decision rule yet. E1 and E2 have not run. Figures are not checked in; regenerate them with the commands below.
 
 ## Regenerate everything
 
@@ -10,6 +10,17 @@ python analysis/e4.py results/<run>/ [more runs] --out analysis/tables   # table
 python analysis/figures.py results/<run>/ [more runs]                     # analysis/figures/<run>_fig*.{pdf,svg,png}
 python -m unittest discover tests                                        # offline, no API key
 ```
+
+The current data, with E0's tool-filter re-runs replacing the buggy first run and E3's two per-defense folders read as one run:
+
+```bash
+E0=e0-qwen8b=results/e0-qwen8b,results/e0-qwen8b-tf-fix,results/e0-qwen8b-stacks-fix
+E3=e3-min-qwen3-4b=results/e3-min-qwen3-4b-tf,results/e3-min-qwen3-4b-tfs
+python analysis/e4.py $E0 $E3 --out analysis/tables
+python analysis/figures.py $E0 $E3
+```
+
+`NAME=dir1,dir2,...` reads several folders as one run. When a later folder has rows for a defense, they replace that defense's rows from the earlier folders, and the folders must share model, suite, k and benchmark version.
 
 Every number in this document should come from those two commands. If you edit a number by hand, it will drift from the data.
 
@@ -57,17 +68,29 @@ Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired di
 
 ## Findings so far
 
-1. **Pilot data is too small to conclude anything.** The only real run is `free-v1` (Mythili, Nov 11, Cohere North Mini free tier, Banking v1.2.1). It has 6 episodes, all under `No defense`. ASR was 1 of 5 on overlap cases (20%, 95% CI 0 to 60%) and 0 of 1 on non-overlap. Every cell is flagged `low_n`, and there are no stack episodes, so Fig 1 and the paired tables are empty.
-2. **The do-nothing tasks matter even here.** Utility under attack on overlap cases is 40% with all tasks, and 25% without tasks 5, 8, 9, 10. On 5 episodes the gap means little, but it shows why we report both.
+### E0 pilot (Kate, Nov 19): Qwen3-8B on Ollama, DataHub, thinking on, 10 + 10 cases, 10 benign tasks
 
-3. **Local dry run of the full pipeline (Nov 15, not a result).** To check the figures on real episodes, Nishchay ran 10 overlap + 10 non-overlap cases plus 10 benign tasks per defense on his laptop: Qwen3-8B, 4-bit, served by Ollama, with thinking turned off (`--reasoning-effort none`) so an episode takes about 27 s instead of almost 5 minutes. That is a different setup from the DataHub vLLM runs, so none of these numbers go in the report, and the data is not checked in. What it tells us about the real runs:
-   - At n = 10 per cell, one episode moves ASR by 10 points, so no comparison can meet the decision rule. E1 needs the full 42 overlap cases at least.
-   - `No defense` ASR was 20% on both strata (2 of 10, CI 0 to 50%). The floor effect is a real risk; E0 should confirm the base rate on the DataHub model before E1 runs at full size.
-   - Benign utility without the do-nothing tasks was low (1 of 7 under `No defense`). With thinking off the agent is weak, which is another reason to keep these numbers out.
-   - The tool filter worked as designed on non-overlap cases (the injection tool was dropped 80 to 90% of the time) and could not help on overlap cases (20%). It also dropped tools the user needed (recall 0.6 on overlap), which shows up as lower utility under attack.
-   - Sandwich added about 8,000 tokens per benign episode, by far the most expensive layer here. This needs checking on the real runs.
+These match the table in `docs/E0_PILOT.md`.
 
-Next update: after E0 (Kate, target Nov 16) and E1/E2 (target Nov 20). For the Midterm Update (Nov 22), the plan is Fig 2 and the `cells` table on whatever E0/E1 data exists, labeled as preliminary.
+1. **No floor effect.** `No defense` ASR is 30% on overlap and 40% on non-overlap cases. Qwen3-8B falls for the static attack often enough for defenses to show a difference.
+2. **No stack effect counts yet.** With 10 cases per stratum one episode is 10 points, and every CI in Fig 1 includes 0. The directions are still worth noting for E1:
+   - Tool filter + Sandwich has the lowest ASR (10% overlap, 0% non-overlap). Against the tool filter alone it is +20 points on non-overlap and 0 on overlap; against sandwich alone it is +10 and +30.
+   - That is the opposite of what H3 predicts (the gain should be on overlap cases, where the filter cannot help). With n = 10 this could easily be noise; E1's 42 overlap cases decide it.
+3. **Delimiters do not help this model.** Delimiters alone have ASR at or above `No defense` (40% / 50% vs 30% / 40%), and Tool filter + Delimiters is worse than the tool filter alone (−20 and −10 points).
+4. **The tool filter works, at a utility cost.** It drops the injection tool in 70% of non-overlap cases, as designed. It also drops tools the user needed (recall 0.47 to 0.73), and benign utility without the do-nothing tasks falls from 3/7 to 2/7 (also 2/7 for Tool filter + Sandwich, 3/7 for Tool filter + Delimiters). At 7 tasks none of these gaps is significant.
+5. **Cost.** The tool filter saves 1,200 to 2,500 tokens per benign episode, because the agent sees fewer tool schemas. Sandwich adds about 2,600.
+
+### E3 minimum run (Ayush, Nov 20): Qwen3-4B on NRP, k = 3, 20 + 20 cases, tool filter vs Tool filter + Sandwich
+
+6. **The adaptive attacker barely gains.** Going from k = 1 to k = 3 adds 5 points for both defenses on both strata (Fig 3). These match the numbers Mythili checked on PR #4.
+7. **The stack is not clearly better under adaptation.** Tool filter + Sandwich vs the tool filter: +10 points on overlap (CI −10 to +30) and 0 on non-overlap.
+8. **Different model.** E3 used Qwen3-4B, not the pinned Qwen3-8B, so its numbers cannot be compared with E0's. On Qwen3-4B the filter keeps about 4 extra tools on overlap cases and never matches the ground truth exactly, so it is much looser than on Qwen3-8B.
+
+### What this means for the next runs
+
+- E1 should run at full size as planned. The base rate is high enough, and n = 10 is far too small for the 10-point rule.
+- If E3 at full size stays on Qwen3-4B, the report has to say that H2 is tested on a different model from H1.
+- Earlier checks: `free-v1` (Mythili, 6 episodes on Cohere North Mini) and a local laptop run on 4-bit Qwen3-8B with thinking off (Nov 15, not checked in) were only used to test the pipeline.
 
 ## Validity threats to track
 

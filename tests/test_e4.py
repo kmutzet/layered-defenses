@@ -110,5 +110,21 @@ class TestE4(unittest.TestCase):
             self.assertTrue((out / f"{name}.csv").exists(), name)
 
 
+    def test_run_group_later_folder_replaces_a_defense(self):
+        old = write_run(self.root, "e0", [rec("none", OV[0], True, True), rec("tool_filter", OV[0], True, True),
+                                          rec("tool_filter", OV[1], True, True)], model="m")
+        fix = write_run(self.root, "e0-fix", [rec("tool_filter", OV[0], True, False)], model="m")
+        recs = e4.load_runs(f"e0c={old},{fix}")
+        self.assertEqual({r["run"] for r in recs}, {"e0c"})
+        self.assertEqual(sorted((r["defense"], r["source"]) for r in recs),
+                         [("none", "e0"), ("tool_filter", "e0-fix")])
+
+    def test_run_group_refuses_mixed_settings(self):
+        a = write_run(self.root, "a", [rec("none", OV[0], True, True)], model="m1")
+        b = write_run(self.root, "b", [rec("tool_filter", OV[0], True, True)], model="m2")
+        with self.assertRaises(SystemExit):
+            e4.load_runs(f"x={a},{b}")
+
+
 if __name__ == "__main__":
     unittest.main()

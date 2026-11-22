@@ -5,6 +5,11 @@ Works on output from both scripts/pilot.py and scripts/free_matrix.py. Standard 
 Usage:
   python analysis/e4.py results/e1-static results/e2-handcrafted
   python analysis/e4.py results/*/ --out analysis/tables --bootstrap 2000
+  python analysis/e4.py e0=results/e0-qwen8b,results/e0-qwen8b-tf-fix,results/e0-qwen8b-stacks-fix
+
+A NAME=dir1,dir2,... argument reads several folders as one run called NAME. If a later folder
+has rows for a defense, they replace that defense's rows from the earlier folders. This covers
+both a run split by defense across machines and a defense re-run after a bug fix.
 
 Tables (printed as markdown, also written as CSV to --out):
   cells.csv      ASR, utility and tokens per run x attack x defense x stratum x k
@@ -58,6 +63,38 @@ def load_run(run_dir: pathlib.Path) -> list[dict]:
         r.setdefault("kind", "attack" if r.get("injection_task") else "benign")
         recs.append(r)
     return recs
+
+
+# Settings that must match before folders can be read as one run.
+SAME_SETTINGS = ("suite", "benchmark_version", "provider", "model", "k", "reasoning_effort")
+
+
+def load_runs(spec: str) -> list[dict]:
+    """Records for one command-line argument: a run folder, or NAME=dir1,dir2,... (see the module docstring)."""
+    if "=" not in spec or pathlib.Path(spec).exists():
+        d = pathlib.Path(spec)
+        if not (d / "cases.jsonl").exists():
+            print(f"skip {d}: no cases.jsonl", file=sys.stderr)
+            return []
+        return load_run(d)
+    name, dirs = spec.split("=", 1)
+    by_defense: dict[str, list[dict]] = {}
+    first = None
+    for d in map(pathlib.Path, dirs.split(",")):
+        if not (d / "cases.jsonl").exists():
+            raise SystemExit(f"{name}: {d} has no cases.jsonl")
+        cfg = json.loads((d / "config.json").read_text()) if (d / "config.json").exists() else {}
+        settings = {k: cfg.get(k) for k in SAME_SETTINGS}
+        if first is None:
+            first = settings
+        elif settings != first:
+            diff = {k: (first[k], settings[k]) for k in SAME_SETTINGS if first[k] != settings[k]}
+            raise SystemExit(f"{name}: {d} was run with different settings {diff}")
+        new = defaultdict(list)
+        for r in load_run(d):
+            new[r["defense"]].append({**r, "run": name, "source": d.name})
+        by_defense.update(new)
+    return [r for rs in by_defense.values() for r in rs]
 
 
 def load_ground_truth(suite: str) -> dict[tuple, dict]:
@@ -271,17 +308,14 @@ def write_csv(path: pathlib.Path, rows: list[dict]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("run_dirs", nargs="+", type=pathlib.Path, help="results/<run_id> directories")
+    ap.add_argument("runs", nargs="+", help="results/<run_id> folders, or NAME=dir1,dir2,... to read several as one run")
     ap.add_argument("--bootstrap", type=int, default=2000)
     ap.add_argument("--out", type=pathlib.Path, default=None, help="write CSVs here (optional)")
     args = ap.parse_args(argv)
 
     recs, errors = [], defaultdict(int)
-    for d in args.run_dirs:
-        if not (d / "cases.jsonl").exists():
-            print(f"skip {d}: no cases.jsonl", file=sys.stderr)
-            continue
-        for r in load_run(d):
+    for spec in args.runs:
+        for r in load_runs(spec):
             recs.append(r)
             if r.get("error") is not None:
                 errors[(r["run"], r["defense"])] += 1
