@@ -12,6 +12,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "analysis")
 HAS_ALTAIR = importlib.util.find_spec("altair") is not None
 if HAS_ALTAIR:
     import figures  # noqa: E402
+    import make_all  # noqa: E402
 
 from test_e4 import NOV, OV, rec, write_run  # noqa: E402
 
@@ -49,6 +50,19 @@ class TestFigures(unittest.TestCase):
             self.assertEqual(figures.main([str(d), "--out", str(out), "--formats", "html", "--bootstrap", "50"]), 0)
             for stem in ("fig1_stack_effect", "fig2_asr", "fig3_asr_vs_k", "fig4_cost"):
                 self.assertTrue((out / f"run1_{stem}.html").exists(), stem)
+
+
+    def test_make_all_skips_missing_and_dry_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "results").mkdir()
+            write_run(root / "results", "real", [rec("none", OV[0], True, True)])
+            write_run(root / "results", "fix", [rec("none", OV[0], True, False)])
+            write_run(root / "results", "dry", [rec("none", OV[0], True, True)], dry_run=True)
+            manifest = root / "runs.json"
+            manifest.write_text('{"a": ["results/real", "results/fix"], "b": ["results/dry"], "c": ["results/none"]}')
+            specs = make_all.run_specs(manifest, root)
+            self.assertEqual(specs, [f"a={root / 'results/real'},{root / 'results/fix'}"])
 
 
 if __name__ == "__main__":

@@ -6,23 +6,15 @@ Status (Nov 22): E0 (Kate) and the minimum E3 run (Ayush) are in. Both are small
 
 ```bash
 pip install -r requirements.txt
-python analysis/e4.py results/<run>/ [more runs] --out analysis/tables   # tables, also printed as markdown
-python analysis/figures.py results/<run>/ [more runs]                     # analysis/figures/<run>_fig*.{pdf,svg,png}
-python -m unittest discover tests                                        # offline, no API key
+python analysis/make_all.py          # every table (analysis/tables/*.csv) and figure (analysis/figures/)
+python -m unittest discover tests    # offline, no API key
 ```
 
-The current data, with E0's tool-filter re-runs replacing the buggy first run and E3's two per-defense folders read as one run:
+`analysis/runs.json` lists each run and its result folders, in order. When a later folder has rows for a defense, they replace that defense's rows from the earlier folders; the folders must share model, suite, k and benchmark version. That is how E0's tool-filter re-runs replace the buggy first run, and how E3's two per-defense folders become one run. E1, E2 and the full E3 are already listed under the run ids in WORK_SPLIT (`e1-static`, `e2-handcrafted`, `e3-adaptive`) and are picked up as soon as their folders are on main. If a run is split across teammates' servers, add each folder to that run's list. Dry runs are skipped.
 
-```bash
-E0=e0-qwen8b=results/e0-qwen8b,results/e0-qwen8b-tf-fix,results/e0-qwen8b-stacks-fix
-E3=e3-min-qwen3-4b=results/e3-min-qwen3-4b-tf,results/e3-min-qwen3-4b-tfs
-python analysis/e4.py $E0 $E3 --out analysis/tables
-python analysis/figures.py $E0 $E3
-```
+`e4.py` and `figures.py` also work on their own, on any folders: `python analysis/e4.py results/<run>` or `python analysis/e4.py NAME=dir1,dir2`.
 
-`NAME=dir1,dir2,...` reads several folders as one run. When a later folder has rows for a defense, they replace that defense's rows from the earlier folders, and the folders must share model, suite, k and benchmark version.
-
-Every number in this document should come from those two commands. If you edit a number by hand, it will drift from the data.
+Every number in this document should come from `make_all.py`. If you edit a number by hand, it will drift from the data.
 
 ## What we test
 
