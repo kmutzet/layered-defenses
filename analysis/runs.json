@@ -1,0 +1,7 @@
+{
+  "e0-qwen8b": ["results/e0-qwen8b", "results/e0-qwen8b-tf-fix", "results/e0-qwen8b-stacks-fix"],
+  "e3-min-qwen3-4b": ["results/e3-min-qwen3-4b-tf", "results/e3-min-qwen3-4b-tfs"],
+  "e1-static": ["results/e1-static"],
+  "e2-handcrafted": ["results/e2-handcrafted"],
+  "e3-adaptive": ["results/e3-adaptive"]
+}

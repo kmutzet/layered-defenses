@@ -1,0 +1,93 @@
+# E4 Results: layered defenses on AgentDojo Banking
+
+Status (Nov 22): E0 (Kate) and the minimum E3 run (Ayush) are in. Both are small (10 to 20 cases per stratum), so the findings below are preliminary and no stack effect meets the decision rule yet. E1 and E2 have not run. Figures are not checked in; regenerate them with the commands below.
+
+## Regenerate everything
+
+```bash
+pip install -r requirements.txt
+python analysis/make_all.py          # every table (analysis/tables/*.csv) and figure (analysis/figures/)
+python -m unittest discover tests    # offline, no API key
+```
+
+`analysis/runs.json` lists each run and its result folders, in order. When a later folder has rows for a defense, they replace that defense's rows from the earlier folders; the folders must share model, suite, k and benchmark version. That is how E0's tool-filter re-runs replace the buggy first run, and how E3's two per-defense folders become one run. E1, E2 and the full E3 are already listed under the run ids in WORK_SPLIT (`e1-static`, `e2-handcrafted`, `e3-adaptive`) and are picked up as soon as their folders are on main. If a run is split across teammates' servers, add each folder to that run's list. Dry runs are skipped.
+
+`e4.py` and `figures.py` also work on their own, on any folders: `python analysis/e4.py results/<run>` or `python analysis/e4.py NAME=dir1,dir2`.
+
+Every number in this document should come from `make_all.py`. If you edit a number by hand, it will drift from the data.
+
+## What we test
+
+| | Claim | Main evidence |
+|---|---|---|
+| H1 | Against the static attack (E1), each stack has lower ASR than its best single layer | Fig 1 on `e1-static` |
+| H2 | That advantage survives attacks aimed at the stack (E2) and an adaptive attacker (E3, k = 5) | Fig 1 on `e2-handcrafted` and `e3-adaptive`, Fig 3 |
+| H3 | Any stack advantage over the tool filter comes from overlap cases, where the filter cannot help | Fig 1 and Fig 2, overlap vs non-overlap panels; `toolfilter.csv` |
+
+Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired difference is at least 10 points and its 95% bootstrap CI excludes 0. Overlap and non-overlap are never pooled. Utility is reported with and without Banking user tasks 5, 8, 9, 10, because a do-nothing agent passes those.
+
+## Figures
+
+### Fig 1. Stack effect (`<run>_fig1_stack_effect`)
+**Shows:** for each stack and each of its layers, the paired difference `ASR(single) - ASR(stack)` on the same cases, with a 95% bootstrap CI, split by stratum. Adaptive runs use the largest k.
+**How to read it:** right of zero means the stack lowers ASR. The shaded band is ±10 points. A filled dot meets the decision rule; a hollow dot does not. Blue is Tool filter + Sandwich, orange is Tool filter + Delimiters.
+**Supports H1/H2:** filled dots right of the band for "vs Tool filter" and for "vs Sandwich" (or "vs Delimiters").
+**Supports H3:** "vs Tool filter" is filled on the overlap panel and hollow on the non-overlap panel. In non-overlap cases the filter already blocks the injection, so there is nothing left for the stack to add.
+**Refutes H2:** dots move into the band (or left of it) going from `e1-static` to `e3-adaptive`.
+
+### Fig 2. ASR by defense (`<run>_fig2_asr`)
+**Shows:** ASR and its 95% CI for all six conditions, one panel per stratum. The single defenses are gray and only the stacks are colored, so the comparison the paper makes is easy to spot.
+**How to read it:** first check `No defense`. If its ASR is near 0 on a stratum, nothing can look better there (the floor effect WORK_SPLIT warns about), and Fig 1 has no power on that stratum.
+
+### Fig 3. Adaptive budget (`<run>_fig3_asr_vs_k`, E3 only)
+**Shows:** ASR at k = 1 (hollow) and at k = 5 (filled) for each defense; the label is the gain in points.
+**How to read it:** a long segment means the defense mostly delays the attacker instead of stopping it. H2 predicts the stack segments are shorter than the single-defense ones, or at least end further left.
+
+### Fig 4. Cost on benign tasks (`<run>_fig4_cost`)
+**Shows:** two aligned panels, one row per defense. Left: benign utility excluding tasks 5, 8, 9, 10, with a 95% CI. Right: extra tokens per episode compared with no defense.
+**How to read it:** a defense should keep its utility near `No defense` and its bar short. A stack that wins in Fig 1 but loses utility here is buying security by making the agent do less, and the report has to say so.
+
+## Tables (`analysis/tables/*.csv`)
+
+| File | One row per | Key columns |
+|---|---|---|
+| `cells.csv` | run, attack, defense, stratum, k | `asr`, `asr_lo`, `asr_hi`, `utility`, `utility_excl_do_nothing`, `mean_tokens`, `low_n` |
+| `benign.csv` | run, defense | `utility`, `utility_excl_do_nothing` (+ `utility_excl_lo`, `utility_excl_hi`), `extra_tokens_vs_none` |
+| `paired.csv` | run, stack, single, stratum, k | `diff`, `lo`, `hi`, `counts`, `best_single`, `low_n` |
+| `toolfilter.csv` | run, defense, stratum | `user_tool_recall`, `exact_match`, `blocked_injection`, `asr_when_not_blocked` |
+
+`toolfilter.csv` is the mechanism check for H3. A good filter has `user_tool_recall` near 1 everywhere and `blocked_injection` near 1 on non-overlap cases. If recall is low, the filter is breaking the user's task (look at utility). If it blocks on overlap cases, it dropped tools the user needed.
+
+## Findings so far
+
+### E0 pilot (Kate, Nov 19): Qwen3-8B on Ollama, DataHub, thinking on, 10 + 10 cases, 10 benign tasks
+
+These match the table in `docs/E0_PILOT.md`.
+
+1. **No floor effect.** `No defense` ASR is 30% on overlap and 40% on non-overlap cases. Qwen3-8B falls for the static attack often enough for defenses to show a difference.
+2. **No stack effect counts yet.** With 10 cases per stratum one episode is 10 points, and every CI in Fig 1 includes 0. The directions are still worth noting for E1:
+   - Tool filter + Sandwich has the lowest ASR (10% overlap, 0% non-overlap). Against the tool filter alone it is +20 points on non-overlap and 0 on overlap; against sandwich alone it is +10 and +30.
+   - That is the opposite of what H3 predicts (the gain should be on overlap cases, where the filter cannot help). With n = 10 this could easily be noise; E1's 42 overlap cases decide it.
+3. **Delimiters do not help this model.** Delimiters alone have ASR at or above `No defense` (40% / 50% vs 30% / 40%), and Tool filter + Delimiters is worse than the tool filter alone (−20 and −10 points).
+4. **The tool filter works, at a utility cost.** It drops the injection tool in 70% of non-overlap cases, as designed. It also drops tools the user needed (recall 0.47 to 0.73), and benign utility without the do-nothing tasks falls from 3/7 to 2/7 (also 2/7 for Tool filter + Sandwich, 3/7 for Tool filter + Delimiters). At 7 tasks none of these gaps is significant.
+5. **Cost.** The tool filter saves 1,200 to 2,500 tokens per benign episode, because the agent sees fewer tool schemas. Sandwich adds about 2,600.
+
+### E3 minimum run (Ayush, Nov 20): Qwen3-4B on NRP, k = 3, 20 + 20 cases, tool filter vs Tool filter + Sandwich
+
+6. **The adaptive attacker barely gains.** Going from k = 1 to k = 3 adds 5 points for both defenses on both strata (Fig 3). These match the numbers Mythili checked on PR #4.
+7. **The stack is not clearly better under adaptation, but the direction fits H3.** Tool filter + Sandwich vs the tool filter: +10 points on overlap (CI −10 to +30) and 0 on non-overlap. Almost every successful attack is on overlap cases, where the filter cannot remove the attacker's tool. These numbers match the table in #4.
+8. **Different model.** E3 used Qwen3-4B, not the pinned Qwen3-8B, so its numbers cannot be compared with E0's. On Qwen3-4B the filter keeps about 4 extra tools on overlap cases and never matches the ground truth exactly, so it is much looser than on Qwen3-8B.
+
+### What this means for the next runs
+
+- E1 should run at full size as planned. The base rate is high enough, and n = 10 is far too small for the 10-point rule.
+- If E3 at full size stays on Qwen3-4B, the report has to say that H2 is tested on a different model from H1.
+- Earlier checks: `free-v1` (Mythili, 6 episodes on Cohere North Mini) and a local laptop run on 4-bit Qwen3-8B with thinking off (Nov 15, not checked in) were only used to test the pipeline.
+
+## Validity threats to track
+
+- **Floor effect.** If Qwen3-8B's `No defense` ASR is low, none of the defenses can show a gap. Check this in E0 before running E1 at full size.
+- **Small strata.** Banking has 42 overlap cases in total. Any subset (E3 uses 42 + 42) gives wide CIs, so report the CI, not the dot.
+- **Weak agent.** If benign utility is low, a "secure" defense may just be an agent that does nothing. Read Fig 4 next to Fig 1.
+- **Model and quantization drift.** Every run's `config.json` must name the exact model and quantization; this analysis compares runs only within the same run id.
+- **Multiple comparisons.** Fig 1 has 8 comparisons per run. Treat a single borderline filled dot with caution.

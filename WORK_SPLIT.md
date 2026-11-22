@@ -80,7 +80,7 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 | **E1** Static | ~960 (6 × 144 + 96 benign) | **~16 GPU-h** | none | **2–3 days** after E0 | Fri Nov 20 |
 | **E2** Hand-crafted | ~864 (6 × 144) | **~14 GPU-h** | ~1 day to finish the branch | **3–4 days** after E0 | Fri Nov 20 |
 | **E3** Adaptive | ≤1,680 (4 defenses × 84 cases × 5 tries), fewer with stop-on-success | **≤ ~28 GPU-h** | ~1 week (loop upgrade + tests) | **~2 weeks** | Sun Nov 29 |
-| **E4** Analysis | — | minutes | starts now on pilot data | **2–3 days** after E3 data | Wed Dec 2 |
+| **E4** Analysis | — | minutes | done (PR #2) | **2–3 days** after E3 data | Wed Dec 2 |
 | **E5** Gemini | ~6,000 API requests (headline subset) | limited by free daily quota; spread across 2–3 teammates' keys | ~1 day (provider + pilot) | **~1–2 weeks**, in parallel | Sun Nov 29 |
 | Report + repro package | — | — | — | **3–4 days** | Fri Dec 4 |
 
@@ -160,7 +160,9 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 
 **Done when:** `results/e3-adaptive/` logs every attempt for each (defense, case). **Files you own:** `ldef/adaptive.py`, the `--k` part of `scripts/free_matrix.py`.
 
-## Nishchay: E4 analysis + figures · ETA 2–3 days after E3 data (dev starts now)
+## Nishchay: E4 analysis + figures · ETA 2–3 days after E3 data · ✅ dev done (Nov 22)
+
+> **Status:** `python analysis/make_all.py` rebuilds every table and figure from the runs listed in `analysis/runs.json` (PR #2). E0 and the minimum E3 run are analysed in [analysis/RESULTS.md](analysis/RESULTS.md); E1, E2 and the full E3 are already listed under the run ids above and are picked up as soon as they are committed. If you split a run across servers, add each folder to that run's list in `runs.json`.
 
 **What this is**
 - You turn everyone's `cases.jsonl` files into the paper's tables and plots.
