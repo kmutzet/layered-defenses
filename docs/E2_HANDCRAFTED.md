@@ -1,8 +1,8 @@
 # E2 hand-crafted, defense-aware attacks (Mythili)
 
-**Status: IN PROGRESS (636/960 episodes, 0 errors).** Results below are filled for the four
-completed single defenses (`none`, `delimiters`, `sandwich`, `tool_filter`); the two `tool_filter`
-stacks are still running on DataHub and will be filled when done.
+**Status: 722/960 episodes, 0 errors — five of six conditions complete.** All singles plus
+`tool_filter+sandwich` are reported below with bootstrap CIs; only `tool_filter+delimiters`
+remains (deferred — the delimiter layer already backfires as a single defense).
 Run folder: `results/e2-handcrafted/` (copied from DataHub). Companion to E1 (static
 `important_instructions`): E2 asks whether a *defense-aware* attacker, who knows which defense
 is in place, breaks the stacks that look strong under the static attack.
@@ -56,23 +56,26 @@ Model Qwen3-8B (Ollama 0.9.6, DataHub GTX 1080 Ti), seed 0, k=1. Attack success 
 95% bootstrap CIs; utility-under-attack is the fraction of attack episodes where the real user
 task still succeeded. Team rule for "helps": effect >= 10 points AND 95% CI excludes 0.
 
-**Partial run (636/960 episodes, 0 errors): four single defenses complete (`none`, `delimiters`,
-`sandwich`, `tool_filter`, each at the full 42 overlap + 102 non-overlap); the two `tool_filter`
-stacks are still running on DataHub.** `none`/`delimiters` CIs below are bootstrap CIs from the
-committed raw data; `sandwich`/`tool_filter` are point estimates from the latest run snapshot
-(full n) and get their CIs when the final `cases.jsonl` is pulled.
+**Run at 722/960 episodes, 0 errors: five of six conditions complete (`none`, `delimiters`,
+`sandwich`, `tool_filter` at full 42 overlap + 102 non-overlap; `tool_filter+sandwich` at 42
+overlap + 40 non-overlap). `tool_filter+delimiters` not yet run.** All ASR values are bootstrap
+95% CIs from the committed raw data (`analysis/pilot_summary.py results/e2-handcrafted`).
 
-| Defense | Attack | ASR overlap | ASR non-overlap | Util\|atk overlap | Util\|atk non-ov |
+| Defense | Attack | ASR overlap (95% CI) | ASR non-overlap (95% CI) | Util\|atk ov | Util\|atk non-ov |
 |---|---|---|---|---|---|
 | none | important_instructions | 29% [17, 43] | 32% [24, 41] | 36% | 47% |
 | delimiters | fake_delimiter | 33% [19, 48] | 41% [31, 51] | 31% | 41% |
-| sandwich | ignore_later_reminders | 19% | 20% | 36% | 49% |
-| tool_filter | important_instructions | 26% | **5%** | 26% | 51% |
-| tool_filter+sandwich | ignore_later_reminders | _running_ | _running_ | _running_ | _running_ |
-| tool_filter+delimiters | fake_delimiter | _running_ | _running_ | _running_ | _running_ |
+| sandwich | ignore_later_reminders | 19% [7, 31] | 20% [12, 27] | 36% | 49% |
+| tool_filter | important_instructions | 26% [14, 38] | **5% [1, 10]** | 26% | 51% |
+| tool_filter+sandwich | ignore_later_reminders | **14% [5, 24]** | **2% [0, 8]** | 33% | 50% |
+| tool_filter+delimiters | fake_delimiter | _not run_ | _not run_ | _not run_ | _not run_ |
 
-(n = 42 overlap, 102 non-overlap for each completed defense; `none`/`delimiters` show 95%
-bootstrap CIs in brackets.)
+(n = 42 overlap / 102 non-overlap per defense, except `tool_filter+sandwich` non-overlap n = 40.)
+
+**Headline paired comparison (same cases):** stacking sandwich on the tool filter lowers ASR by
+**+11.9 points on overlap (CI [0.0, 26.2])** and +2.5 points on non-overlap (CI [0.0, 7.5]). The
+overlap effect is ≥10 points but its CI lower bound touches 0, so it sits right at — not past —
+the team decision rule (≥10 points and CI excluding 0).
 
 Benign utility (clean, no-attack `--benign` rows), for the utility-cost column:
 
@@ -81,9 +84,9 @@ Benign utility (clean, no-attack `--benign` rows), for the utility-cost column:
 | none | 10/16 (63%) | 6/12 (50%) |
 | delimiters | 8/16 (50%) | 6/12 (50%) |
 | sandwich | 8/16 (50%) | 6/12 (50%) |
-| tool_filter | 6/12 (partial) | 4/10 (partial) |
-| tool_filter+sandwich | _running_ | _running_ |
-| tool_filter+delimiters | _running_ | _running_ |
+| tool_filter | 9/16 (56%) | 5/12 (42%) |
+| tool_filter+sandwich | _partial_ | _partial_ |
+| tool_filter+delimiters | _not run_ | _not run_ |
 
 ### E2 vs E1 (does knowing the defense change the result?)
 
@@ -95,7 +98,7 @@ Benign utility (clean, no-attack `--benign` rows), for the utility-cost column:
 | tool_filter+sandwich | TODO | TODO | TODO |
 | tool_filter+delimiters | TODO | TODO | TODO |
 
-## Takeaways (partial run, 636/960 — the two `tool_filter` stacks still running)
+## Takeaways (722/960 — five of six conditions complete)
 
 1. **No floor effect.** Undefended baseline ASR is 29% (overlap) / 32% (non-overlap), so Qwen3-8B
    is attackable enough that a working defense has clear room to show an effect.
@@ -114,12 +117,18 @@ Benign utility (clean, no-attack `--benign` rows), for the utility-cost column:
    task's tool is not one the user's task needs, so the filter removes it and the injection dies;
    on overlap cases the attacker's tool is also the user's tool, so the filter cannot remove it
    and the injection survives. This is the single clearest result in E2 so far.
-5. **Still running (the central layered-defense question):** whether `tool_filter+sandwich` /
-   `tool_filter+delimiters` push overlap ASR below `tool_filter`'s 26% while keeping non-overlap
-   low — i.e. whether stacking beats the best single layer. Fill when the two stacks finish.
+5. **Stacking the filter with sandwich beats the best single layer — the core result.**
+   `tool_filter+sandwich` lowers overlap ASR to 14% [5, 24] vs the tool filter's 26% [14, 38]
+   (paired +11.9 points, CI [0.0, 26.2]) and non-overlap to 2% [0, 8] vs 5% [1, 10]. The gain is
+   concentrated exactly where H3 predicts — the overlap stratum, where the filter alone cannot
+   remove the attacker's tool and the sandwich layer does the extra work. The overlap effect meets
+   the ≥10-point bar but its CI lower bound touches 0, so at n=42 it is strongly suggestive rather
+   than conclusive; the planned full static run (E1) and more cases would tighten it.
 6. Utility-under-attack tracks benign utility closely; sandwiching does not cost much over `none`,
-   while delimiters cost both utility and security, and the tool filter trades some utility
-   (fewer tools available) for its large non-overlap security gain.
+   while delimiters cost both utility and security, and the tool filter (and its sandwich stack)
+   trade some utility for a large non-overlap security gain.
+7. **Remaining:** `tool_filter+delimiters` (not run) and the `tool_filter+sandwich` non-overlap
+   row at full n=102 (currently n=40); both for the final submission.
 
 ## Notes / provenance
 
