@@ -1,0 +1,17 @@
+{
+  "run_id": "e5-benign-20261121T011931768942Z",
+  "model": "gemini-3.5-flash",
+  "provider": "gemini",
+  "suite": "banking",
+  "benchmark_version": "v1.2.1",
+  "dry_run": false,
+  "defenses": [
+    "tool_filter",
+    "tool_filter+sandwich"
+  ],
+  "user_tasks": [
+    "user_task_0",
+    "user_task_1"
+  ],
+  "started_utc": "2026-11-21T01:19:31.768942+00:00"
+}
