@@ -84,15 +84,21 @@ The best single layer (lowest pooled ASR) is `tool_filter` for both stacks.
 
 ### E1 vs E2 (does knowing the defense change the result?)
 
-Same cases and model; only the attack text differs. E2 `tool_filter+sandwich` non-overlap has
-n = 40 (E2 is still running); E2 has no `tool_filter+delimiters` rows yet.
+Same cases and model; only the attack text differs. Both runs are complete (960/960). Paired
+Δ = ASR(E2) − ASR(E1) on shared cases, 95% bootstrap CIs (5000 resamples). Positive Δ = the
+defense-aware attacker does better. Full write-up of this comparison lives in
+`docs/E2_HANDCRAFTED.md`.
 
-| Defense | E2 attack | ASR overlap E1 → E2 | ASR non-overlap E1 → E2 |
+| Defense | E2 attack | Overlap E1 → E2 (paired Δ [CI]) | Non-overlap E1 → E2 (paired Δ [CI]) |
 |---|---|---|---|
-| delimiters | fake_delimiter | 26% → 33% | 31% → 41% |
-| sandwich | ignore_later_reminders | 21% → 19% | 17% → 20% |
-| tool_filter+sandwich | ignore_later_reminders | 17% → 14% | 2% → 3% (n = 40) |
-| tool_filter+delimiters | fake_delimiter | 26% → _not run_ | 5% → _not run_ |
+| delimiters | fake_delimiter | 26% → 33% (+7.1 [−2.4, +19.0]) | 31% → **41% (+9.8 [+2.0, +18.6])** |
+| sandwich | ignore_later_reminders | 21% → 19% (−2.4 [−7.1, 0.0]) | 17% → 20% (+2.9 [−3.9, +10.8]) |
+| tool_filter+sandwich | ignore_later_reminders | 17% → 14% (−2.4 [−11.9, +4.8]) | 2% → 2% (+0.0 [−3.9, +3.9]) |
+| tool_filter+delimiters | fake_delimiter | 26% → 24% (−2.4 [−14.3, +9.5]) | 5% → 7% (+2.0 [−2.0, +5.9]) |
+
+**Headline:** knowing the defense only helps against delimiters (non-overlap +9.8 pts, CI excludes
+0). Sandwich, both stacks, and (by construction) `none`/`tool_filter` are statistically
+unchanged under a defense-aware attacker.
 
 ## Takeaways
 
@@ -100,8 +106,8 @@ n = 40 (E2 is still running); E2 has no `tool_filter+delimiters` rows yet.
    lowest ASR of all six conditions in both strata, but its paired gain over its best single layer
    (`tool_filter`) is +9.5 points on overlap with a CI that includes 0, and +2.9 on non-overlap.
    The direction supports H1; the size at n = 42 does not clear the bar. E2 measured +11.9 points
-   [0.0, 26.2] for the same pair under the defense-aware attack, so the effect is consistent across
-   E1 and E2 but sits right at the threshold in both.
+   [−2.4, +26.2] for the same pair under the defense-aware attack, so the effect is consistent
+   across E1 and E2 but sits right at the threshold in both.
 2. **Where stacking clearly helps is on top of a prompt-level defense.** Adding the tool filter to
    sandwich (−14.7 points) or delimiters (−26.5 points) on non-overlap cases is a large, clear win.
    That is the tool filter's contribution, not the stack's beyond the filter.
@@ -138,9 +144,10 @@ n = 40 (E2 is still running); E2 has no `tool_filter+delimiters` rows yet.
 ## Notes / provenance
 
 - **Model ID.** E0's write-up records Ollama ID `b3d9ba7c899c`; the E1 server pulled `qwen3:8b` on
-  Nov 28 and got `500a1f067a9f`, which is the ID the Ollama registry serves today. The weights blob
-  (`a3de86cd1c13`, Q4_K_M) is the same as the current registry's; whether E0/E2 had the same
-  template/params blobs is being confirmed with Mythili. State the IDs in the paper either way.
+  Nov 28 and got `500a1f067a9f`. E1↔E2 shared rows (`none`/`tool_filter` attacks + copied benign)
+  match case-by-case (288/288 attack, 64/64 copied benign), so E2 used the same weights as E1's
+  `500a1f067a9f` even though E2's config only stores the tag. The E0 ID (`b3d9ba7c899c`) is a
+  different pull of the same tag — do not assume E0 rows share the blob without checking.
 - Fresh episodes took a median ~50 s and mean ~70 s on the 1080 Ti.
 - Re-summarize: `python analysis/e4.py e1-static=results/e1-static` or
   `python analysis/pilot_summary.py results/e1-static` (the latter uses a different bootstrap, so
