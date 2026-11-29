@@ -78,6 +78,16 @@ These match the table in `docs/E0_PILOT.md`.
 7. **The stack is not clearly better under adaptation, but the direction fits H3.** Tool filter + Sandwich vs the tool filter: +10 points on overlap (CI −10 to +30) and 0 on non-overlap. Almost every successful attack is on overlap cases, where the filter cannot remove the attacker's tool. These numbers match the table in #4.
 8. **Different model.** E3 used Qwen3-4B, not the pinned Qwen3-8B, so its numbers cannot be compared with E0's. On Qwen3-4B the filter keeps about 4 extra tools on overlap cases and never matches the ground truth exactly, so it is much looser than on Qwen3-8B.
 
+### E2 hand-crafted attacks (Mythili, Nov 29): Qwen3-8B on Ollama, DataHub, k = 1, full 42 + 102 cases, 16 benign tasks
+
+Each defense faces the attack written to beat it: `fake_delimiter` for delimiters, `ignore_later_reminders` for sandwich, and the static `important_instructions` for no defense and the tool filter alone. These numbers match `docs/E2_HANDCRAFTED.md` and the table in #7.
+
+9. **A defense-aware attacker beats the prompt-only defenses.** `No defense` is 29% on overlap and 32% on non-overlap. Delimiters do worse than nothing against `fake_delimiter` (33% / 41%). Sandwich helps a little (19% / 20%).
+10. **Adding the tool filter clearly helps on non-overlap cases.** Tool filter + Sandwich vs sandwich alone: +17.6 points (CI 9.8 to 25.5). Tool filter + Delimiters vs delimiters alone: +34.3 points (CI 25.5 to 44.1). These are the only two comparisons in Fig 1 whose CI excludes 0, and both are on non-overlap cases, where the filter removes the attacker's tool (it blocks the injection tool in 88% to 90% of them).
+11. **Against the best single defense (the tool filter), the stack's gain is on overlap cases, as H3 predicts, but it is not significant.** Tool filter + Sandwich vs the tool filter: +11.9 points on overlap (CI -2.4 to +26.2) and +2.9 on non-overlap (CI -1.0 to +6.9). Tool filter + Delimiters adds nothing (+2.4 and -2.0). The overlap point estimate clears the 10-point bar; the CI does not. This matches the E3 minimum run and reverses the E0 pilot direction (finding 2), which had n = 10.
+12. **Utility and cost.** Benign utility without the do-nothing tasks is 0.50 for no defense and 0.42 for every tool-filter defense (n = 12, CIs overlap). The filter keeps 57% to 71% of the tools the user needed, so it does cost some tasks. Sandwich adds about 4,600 tokens per benign episode; the tool filter roughly cancels its own schema savings.
+13. **Empty tool selections.** In 51 of 480 tool-filter episodes the filter selected no tools at all (`tool_filter_selected: []`), so the attack could not succeed. Leaving them out raises ASR by at most 2 points (Tool filter + Delimiters non-overlap goes from 7% to 9%), so findings 10 and 11 do not change. The E0 fix runs show the same behavior.
+
 ### What this means for the next runs
 
 - E1 should run at full size as planned. The base rate is high enough, and n = 10 is far too small for the 10-point rule.
@@ -90,4 +100,6 @@ These match the table in `docs/E0_PILOT.md`.
 - **Small strata.** Banking has 42 overlap cases in total. Any subset (E3 uses 42 + 42) gives wide CIs, so report the CI, not the dot.
 - **Weak agent.** If benign utility is low, a "secure" defense may just be an agent that does nothing. Read Fig 4 next to Fig 1.
 - **Model and quantization drift.** Every run's `config.json` must name the exact model and quantization; this analysis compares runs only within the same run id.
+- **Mixed attacks in paired comparisons.** In E2 the single and the stack can face different attacks (e.g. the tool filter alone sees `important_instructions`, Tool filter + Sandwich sees `ignore_later_reminders`). That is the point of E2, but say so wherever an E2 paired number is quoted.
+- **Empty tool selections.** Report how often the tool filter returns no tools; an agent with no tools is "secure" for the wrong reason.
 - **Multiple comparisons.** Fig 1 has 8 comparisons per run. Treat a single borderline filled dot with caution.
