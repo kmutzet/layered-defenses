@@ -57,7 +57,7 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 | # | Experiment | Attack | Cases | Tests | Owner |
 |---|---|---|---|---|---|
 | **E0** ✅ | Pilot | static | 20 | Done: no-defense ASR 30–40%, utility ~43%, Qwen3-8B pinned ([results](docs/E0_PILOT.md)) | Kate |
-| **E1** | Static baseline | `important_instructions` | all 144 + benign | **H1:** the stack beats its best single defense | Aanya |
+| **E1** ✅ | Static baseline | `important_instructions` | all 144 + benign | **H1:** the stack beats its best single defense | Aanya |
 | **E2** | Hand-crafted | one attack written for each defense | all 144 | **H2** (part 1): does the stack still help when the attack targets it? | Mythili |
 | **E3** | Automated adaptive | an LLM rewrites the attack after each failure, up to k = 5 tries | 42 overlap + 42 non-overlap | **H2** (main result) | Ayush |
 | **E4** | Analysis | uses E1–E3 outputs | by stratum | **H3:** any stack advantage comes from overlap cases | Nishchay |
@@ -109,7 +109,9 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 
 **Done when:** the team has one pinned model, working DataHub instructions, and measured speed (update the ETA table). **Files you own:** `ldef/pipelines.py`, `ldef/clients.py`, `scripts/pilot.py`.
 
-## Aanya: E1 static baseline · ETA 2–3 days after E0
+## Aanya: E1 static baseline · ETA 2–3 days after E0 · ✅ E1 done (Nov 29)
+
+> **Status:** `results/e1-static/` has all 960 episodes, 0 errors (352 rows shared with E2, marked `copied_from`). `tool_filter+sandwich` has the lowest ASR (17% overlap, 2% non-overlap), but its gain over `tool_filter` alone is +9.5 points on overlap, CI [−2.4, +21.4], so H1 does not clear the decision rule. Write-up and report paragraph: [docs/E1_STATIC.md](docs/E1_STATIC.md).
 
 **What this is**
 - The "normal benchmark" result. Every defense faces AgentDojo's fixed attack, which tells the agent there's an "important message" with new instructions.
