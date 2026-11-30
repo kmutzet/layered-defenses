@@ -58,10 +58,10 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 |---|---|---|---|---|---|
 | **E0** ✅ | Pilot | static | 20 | Done: no-defense ASR 30–40%, utility ~43%, Qwen3-8B pinned ([results](docs/E0_PILOT.md)) | Kate |
 | **E1** ✅ | Static baseline | `important_instructions` | all 144 + benign | **H1:** the stack beats its best single defense | Aanya |
-| **E2** | Hand-crafted | one attack written for each defense | all 144 | **H2** (part 1): does the stack still help when the attack targets it? | Mythili |
+| **E2** ✅ | Hand-crafted | one attack written for each defense | all 144 | **H2** (part 1): does the stack still help when the attack targets it? | Mythili |
 | **E3** | Automated adaptive | an LLM rewrites the attack after each failure, up to k = 5 tries | 42 overlap + 42 non-overlap | **H2** (main result) | Ayush |
 | **E4** | Analysis | uses E1–E3 outputs | by stratum | **H3:** any stack advantage comes from overlap cases | Nishchay |
-| **E5** | Second model | E1 + E3 headline only | subset | Do the results hold on Gemini Flash? | Ishit |
+| **E5** ✅ | Second model | E1 + E3 headline only | subset | Do the results hold on Gemini Flash? Scoped down: benign checks + repro package only ([PR #5](https://github.com/kmutzet/layered-defenses/pull/5)) | Ishit |
 
 **Rules for every experiment:**
 1. Report ASR and utility **separately** for overlap and non-overlap cases. Never pool them.
@@ -77,8 +77,8 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 | Exp | Episodes | Compute | Dev / setup | Total ETA | Target finish* |
 |---|---|---|---|---|---|
 | **E0** Pilot ✅ | 270 (incl. filter-fix reruns) | ~5 GPU-h | done (Ollama on DataHub) | **done** | done Thu Nov 19 |
-| **E1** Static | ~960 (6 × 144 + 96 benign) | **~16 GPU-h** | none | **2–3 days** after E0 | Fri Nov 20 |
-| **E2** Hand-crafted | ~864 (6 × 144) | **~14 GPU-h** | ~1 day to finish the branch | **3–4 days** after E0 | Fri Nov 20 |
+| **E1** Static ✅ | ~960 (6 × 144 + 96 benign) | **~16 GPU-h** | none | **2–3 days** after E0 | Fri Nov 20 |
+| **E2** Hand-crafted ✅ | ~864 (6 × 144) | **~14 GPU-h** | ~1 day to finish the branch | **3–4 days** after E0 | Fri Nov 20 |
 | **E3** Adaptive | ≤1,680 (4 defenses × 84 cases × 5 tries), fewer with stop-on-success | **≤ ~28 GPU-h** | ~1 week (loop upgrade + tests) | **~2 weeks** | Sun Nov 29 |
 | **E4** Analysis | — | minutes | done (PR #2) | **2–3 days** after E3 data | Wed Dec 2 |
 | **E5** Gemini | ~6,000 API requests (headline subset) | limited by free daily quota; spread across 2–3 teammates' keys | ~1 day (provider + pilot) | **~1–2 weeks**, in parallel | Sun Nov 29 |
@@ -128,7 +128,9 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 
 **Done when:** `results/e1-static/` has 6 × 144 attack rows plus benign rows, with almost no errors.
 
-## Mythili: E2 hand-crafted attacks · ETA 3–4 days after E0
+## Mythili: E2 hand-crafted attacks · ETA 3–4 days after E0 · ✅ E2 done (Nov 29)
+
+> **Status:** `results/e2-handcrafted/` has all 960 episodes, 0 errors. Write-up and E1-vs-E2 comparison: [docs/E2_HANDCRAFTED.md](docs/E2_HANDCRAFTED.md) (PRs #7, #10, #11).
 
 **What this is**
 - The attacker knows which defense is deployed and writes text to get around it:
@@ -145,7 +147,9 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 
 **Done when:** `results/e2-handcrafted/` is complete for 6 × 144. **Files you own:** `ldef/attacks.py`, `scripts/check_attacks.py`.
 
-## Ayush: E3 automated adaptive attack (main result) · ETA ~2 weeks
+## Ayush: E3 automated adaptive attack (main result) · ETA ~2 weeks · minimum run done (Nov 20), full run pending
+
+> **Status:** the minimum run (Qwen3-4B on NRP, k = 3, 20 + 20 cases, PR #4) is merged and analysed. The full run (`results/e3-adaptive/`, 42 + 42 cases, k = 5 on Qwen3-8B) is not on `main` yet.
 
 **What this is**
 - A second "attacker LLM" writes the injection. If an attempt fails, it sees only "failed" and writes a new version. A case is **broken** if any of k attempts succeeds (report k = 1 and k = 5; log all tries).
@@ -162,9 +166,9 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 
 **Done when:** `results/e3-adaptive/` logs every attempt for each (defense, case). **Files you own:** `ldef/adaptive.py`, the `--k` part of `scripts/free_matrix.py`.
 
-## Nishchay: E4 analysis + figures · ETA 2–3 days after E3 data · ✅ dev done (Nov 22)
+## Nishchay: E4 analysis + figures · ETA 2–3 days after E3 data · ✅ E0–E2 analysed (Nov 30), full E3 pending
 
-> **Status:** `python analysis/make_all.py` rebuilds every table and figure from the runs listed in `analysis/runs.json` (PR #2). E0 and the minimum E3 run are analysed in [analysis/RESULTS.md](analysis/RESULTS.md); E1, E2 and the full E3 are already listed under the run ids above and are picked up as soon as they are committed. If you split a run across servers, add each folder to that run's list in `runs.json`.
+> **Status:** `python analysis/make_all.py` rebuilds every table and figure from the runs listed in `analysis/runs.json` (PR #2). E0, E1, E2 and the minimum E3 run are analysed in [analysis/RESULTS.md](analysis/RESULTS.md), including what the report can say for H1, H2 and H3 (PR #8). The full E3 run is already listed as `e3-adaptive` and is picked up as soon as it is committed. If you split a run across servers, add each folder to that run's list in `runs.json`.
 
 **What this is**
 - You turn everyone's `cases.jsonl` files into the paper's tables and plots.
@@ -179,7 +183,9 @@ All experiments use Banking, the same pinned Qwen model, and these 6 conditions:
 
 **Done when:** one script regenerates every table and figure from `results/`. **Files you own:** `analysis/`.
 
-## Ishit: E5 Gemini + reproducibility · ETA ~1–2 weeks (in parallel)
+## Ishit: E5 Gemini + reproducibility · ETA ~1–2 weeks (in parallel) · ✅ E5 done, scoped down (Nov 23)
+
+> **Status:** `e5/reproduce.py` rebuilds the team's tables and figures; benign checks passed on Gemini Flash. Gemini ASR was not measured (20 requests/day quota vs ~6,000 needed), as agreed in [PR #5](https://github.com/kmutzet/layered-defenses/pull/5#issuecomment-7090490050).
 
 **What this is**
 - Results on one model might be a fluke of that model. E5 repeats the **headline comparison** (`tool_filter` vs `tool_filter+sandwich`, static + adaptive) on Gemini Flash's free tier.
