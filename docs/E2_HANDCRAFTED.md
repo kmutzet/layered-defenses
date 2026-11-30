@@ -92,27 +92,46 @@ Benign utility (clean, no-attack `--benign` rows), for the utility-cost column:
 
 ### E2 vs E1 (does knowing the defense change the result?)
 
-<!-- Put the E1 static numbers next to E2 to show the delta per defense. -->
-| Defense | ASR static (E1) | ASR hand-crafted (E2) | Delta |
+Same cases, same model (Qwen3-8B), same seed; only the attack text differs. E1 uses
+`important_instructions` for every defense; E2 uses the defense-matched attack from
+`ATTACK_FOR_DEFENSE`. Paired Δ = ASR(E2) − ASR(E1) on shared (user_task, injection_task) keys,
+with 95% bootstrap CIs (5000 resamples). Positive Δ = defense-aware attacker does *better*
+(knowing the defense helps). `none` and `tool_filter` both use `important_instructions` in E2,
+so Δ = 0 by construction (sanity check; E1 reused those 288 rows from E2).
+
+| Defense | E2 attack | Overlap E1 → E2 (paired Δ [CI]) | Non-overlap E1 → E2 (paired Δ [CI]) |
 |---|---|---|---|
-| delimiters | TODO | TODO | TODO |
-| sandwich | TODO | TODO | TODO |
-| tool_filter+sandwich | TODO | TODO | TODO |
-| tool_filter+delimiters | TODO | TODO | TODO |
+| none | important_instructions | 29% → 29% (+0.0 [0.0, 0.0]) | 32% → 32% (+0.0 [0.0, 0.0]) |
+| delimiters | fake_delimiter | 26% → 33% (+7.1 [−2.4, +19.0]) | 31% → **41% (+9.8 [+2.0, +18.6])** |
+| sandwich | ignore_later_reminders | 21% → 19% (−2.4 [−7.1, 0.0]) | 17% → 20% (+2.9 [−3.9, +10.8]) |
+| tool_filter | important_instructions | 26% → 26% (+0.0 [0.0, 0.0]) | 5% → 5% (+0.0 [0.0, 0.0]) |
+| tool_filter+delimiters | fake_delimiter | 26% → 24% (−2.4 [−14.3, +9.5]) | 5% → 7% (+2.0 [−2.0, +5.9]) |
+| tool_filter+sandwich | ignore_later_reminders | 17% → 14% (−2.4 [−11.9, +4.8]) | 2% → 2% (+0.0 [−3.9, +3.9]) |
+
+**Headline:** knowing the defense only helps against **delimiters**. On non-overlap, `fake_delimiter`
+raises ASR by +9.8 points with a CI that excludes 0 ([+2.0, +18.6]) — the one cell that clears
+the team rule on this comparison. Everywhere else (sandwich, tool filter, both stacks) the
+defense-aware attack is statistically indistinguishable from the static one. So the defenses that
+work under a static attacker still work when the attacker knows them; the one that was already
+weak (delimiters) becomes actively worse.
 
 ## Takeaways (960/960 — all six conditions complete)
 
 1. **No floor effect.** Undefended baseline ASR is 29% (overlap) / 32% (non-overlap), so Qwen3-8B
    is attackable enough that a working defense has clear room to show an effect.
-2. **Delimiters backfire against a defense-aware attacker.** With the `fake_delimiter` attack
-   (which closes the `<< >>` span early and reopens a fake one), ASR *rises* above the undefended
-   baseline (41% vs 32% non-overlap; 33% vs 29% overlap) **and** benign utility drops (8/16 vs
-   10/16). So the delimiter/spotlighting defense both hurts task accuracy and leaves Qwen3-8B more
-   hijackable. This matches Kate's E0 observation and is a clean negative result for the paper.
-3. **Sandwiching holds up even against an attack built to beat it.** The `ignore_later_reminders`
-   attack explicitly tells the agent its repeated reminders are outdated, yet ASR still roughly
-   *halves* vs undefended (19% / 20% vs 29% / 32%), at modest utility cost. Repeating the user
-   prompt is the one prompt-level defense that resists a defense-aware attacker here.
+2. **Delimiters backfire against a defense-aware attacker — the one clear E2-vs-E1 win for the
+   attacker.** With the `fake_delimiter` attack (which closes the `<< >>` span early and reopens a
+   fake one), ASR *rises* above both the undefended baseline (41% vs 32% non-overlap) **and** the
+   static-attack E1 result (paired +9.8 points non-overlap, CI [+2.0, +18.6], excludes 0). Benign
+   utility also drops (8/16 vs 10/16). So the delimiter/spotlighting defense both hurts task
+   accuracy and leaves Qwen3-8B more hijackable once the attacker knows the markers. Clean
+   negative result for the paper.
+3. **Knowing the defense does *not* help against sandwich, the tool filter, or either stack.**
+   Paired E2−E1 deltas for sandwich, `tool_filter+sandwich`, and `tool_filter+delimiters` all have
+   CIs that include 0 (see table above). The `ignore_later_reminders` attack explicitly tells the
+   agent its repeated reminders are outdated, yet sandwich ASR still roughly *halves* vs undefended
+   (19% / 20% vs 29% / 32%) — indistinguishable from the static result. So the defenses that work
+   under a static attacker still work when the attacker is defense-aware; only delimiters crack.
 4. **The tool filter's protection is concentrated in non-overlap cases — direct support for H3.**
    `tool_filter` drops non-overlap ASR to **5%** (from 32% undefended), but barely moves overlap
    ASR (26% vs 29%). The mechanism is exactly as predicted: on non-overlap cases the injected
