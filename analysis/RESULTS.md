@@ -60,6 +60,8 @@ Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired di
 
 ## Findings so far
 
+Status (Nov 30): E0, E1, E2 and the minimum E3 run are analysed below. The full E3 run (`results/e3-adaptive/`) is not on `main` yet; until it lands, the adaptive half of H2 rests on the minimum run only (Qwen3-4B, 20 + 20 cases, k = 3).
+
 ### E0 pilot (Kate, Nov 19): Qwen3-8B on Ollama, DataHub, thinking on, 10 + 10 cases, 10 benign tasks
 
 These match the table in `docs/E0_PILOT.md`.
