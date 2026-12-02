@@ -1,0 +1,53 @@
+# Full E3 on NRP with the E1/E2 pin (Ollama 0.9.6 + qwen3:8b Q4_K_M, thinking on), one GPU per defense.
+# The job exits when its run finishes (no sleep). Re-applying resumes from results on the PVC.
+#   COPYFILE_DISABLE=1 tar --no-xattrs -czf /tmp/e3-code.tgz ldef scripts analysis requirements.txt
+#   kubectl create configmap ayush-e3-code --from-file=code.tgz=/tmp/e3-code.tgz \
+#     --from-file=k8s/run_e3.sh --from-file=k8s/run_e3_ollama.sh --dry-run=client -o yaml | kubectl apply -f -
+#   sed -e 's/JOBSLUG/smoke/g' -e 's/WHAT/smoke/g' k8s/job-e3-ollama.yaml | kubectl apply -f -
+#   sed -e 's/JOBSLUG/tfs/g' -e 's/WHAT/tool_filter+sandwich/g' k8s/job-e3-ollama.yaml | kubectl apply -f -
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ayush-e3-8b-JOBSLUG
+spec:
+  backoffLimit: 2   # retries resume from saved results (e.g. after a node failure)
+  activeDeadlineSeconds: 50400
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels: {run: ayush-e3-8b-JOBSLUG}
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsUser: 0}
+      containers:
+      - name: e3
+        image: python:3.12-slim
+        command: ["/bin/bash", "/code/run_e3_ollama.sh", "WHAT"]
+        env:
+        - {name: NVIDIA_DRIVER_CAPABILITIES, value: "compute,utility"}
+        volumeMounts:
+        - {name: shared, mountPath: /shared}
+        - {name: code, mountPath: /code}
+        resources:
+          requests: {cpu: "2", memory: 8Gi, ephemeral-storage: 10Gi, nvidia.com/gpu: 1}
+          limits: {cpu: "2", memory: 8Gi, ephemeral-storage: 10Gi, nvidia.com/gpu: 1}
+      volumes:
+      - name: shared
+        persistentVolumeClaim: {claimName: ayush-shared}
+      - name: code
+        configMap: {name: ayush-e3-code}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              # 11 GB+ non-A100 GPUs in us-west (where the PVC lives). Q4 8B + 16k context needs ~7 GB.
+              # Note: Ollama is CPU-bound with 1 core (~13-25 tok/s vs ~55 with 2), so keep cpu: 2.
+              - key: nvidia.com/gpu.product
+                operator: In
+                values: [NVIDIA-GeForce-RTX-2080-Ti, NVIDIA-GeForce-RTX-3090, NVIDIA-GeForce-RTX-4090, NVIDIA-TITAN-RTX,
+                         NVIDIA-L4, NVIDIA-L40, NVIDIA-L40S, NVIDIA-RTX-A4000, NVIDIA-RTX-A5000, NVIDIA-RTX-A6000,
+                         NVIDIA-GeForce-GTX-1080-Ti, NVIDIA-TITAN-Xp, NVIDIA-A40, Tesla-T4,
+                         Tesla-V100-SXM2-16GB, Tesla-V100-SXM2-32GB]   # 1080 Ti = E1's card; Ollama 0.9.6 supports Pascal
+              - {key: topology.kubernetes.io/region, operator: In, values: [us-west]}
+              - {key: kubernetes.io/hostname, operator: NotIn, values: [k8s-haosu-06.sdsc.optiputer.net, k8s-haosu-24.sdsc.optiputer.net]}   # k8s-haosu-24.sdsc.optiputer.net: thermal throttling (600/2100 MHz)
