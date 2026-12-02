@@ -3,5 +3,5 @@
   "e3-min-qwen3-4b": ["results/e3-min-qwen3-4b-tf", "results/e3-min-qwen3-4b-tfs"],
   "e1-static": ["results/e1-static"],
   "e2-handcrafted": ["results/e2-handcrafted"],
-  "e3-adaptive": ["results/e3-adaptive"]
+  "e3-full-qwen3-8b": ["results/e3-full-qwen3-8b-tf", "results/e3-full-qwen3-8b-tfs", "results/e3-full-qwen3-8b-tfd"]
 }

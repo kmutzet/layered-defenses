@@ -1,6 +1,6 @@
 # E4 Results: layered defenses on AgentDojo Banking
 
-Status (Nov 30): E0, E1 and E2 are complete (E1 and E2 at full size: 42 overlap + 102 non-overlap cases per defense). Only the minimum E3 run is in; the full E3 run (k = 5, 42 + 42) is not on main yet. Figures are not checked in; regenerate them with the commands below.
+Status (Dec 2): E0, E1, E2 and the full E3 run are complete (E1 and E2: 42 overlap + 102 non-overlap cases per defense; E3: 42 + 42, k = 5, PR #12). Figures are not checked in; regenerate them with the commands below.
 
 ## Regenerate everything
 
@@ -10,7 +10,7 @@ python analysis/make_all.py          # every table (analysis/tables/*.csv) and f
 python -m unittest discover tests    # offline, no API key
 ```
 
-`analysis/runs.json` lists each run and its result folders, in order. When a later folder has rows for a defense, they replace that defense's rows from the earlier folders; the folders must share model, suite, k and benchmark version. That is how E0's tool-filter re-runs replace the buggy first run, and how E3's two per-defense folders become one run. E1, E2 and the full E3 are already listed under the run ids in WORK_SPLIT (`e1-static`, `e2-handcrafted`, `e3-adaptive`) and are picked up as soon as their folders are on main. If a run is split across teammates' servers, add each folder to that run's list. Dry runs are skipped.
+`analysis/runs.json` lists each run and its result folders, in order. When a later folder has rows for a defense, they replace that defense's rows from the earlier folders; the folders must share model, suite, k and benchmark version. That is how E0's tool-filter re-runs replace the buggy first run, and how E3's two per-defense folders become one run. The full E3 run is one run, `e3-full-qwen3-8b`, made of its three per-defense folders. If a run is split across teammates' servers, add each folder to that run's list. Dry runs are skipped.
 
 `e4.py` and `figures.py` also work on their own, on any folders: `python analysis/e4.py results/<run>` or `python analysis/e4.py NAME=dir1,dir2`.
 
@@ -21,7 +21,7 @@ Every number in this document should come from `make_all.py`. If you edit a numb
 | | Claim | Main evidence |
 |---|---|---|
 | H1 | Against the static attack (E1), each stack has lower ASR than its best single layer | Fig 1 on `e1-static` |
-| H2 | That advantage survives attacks aimed at the stack (E2) and an adaptive attacker (E3, k = 5) | Fig 1 on `e2-handcrafted` and `e3-adaptive`, Fig 3 |
+| H2 | That advantage survives attacks aimed at the stack (E2) and an adaptive attacker (E3, k = 5) | Fig 1 on `e2-handcrafted` and `e3-full-qwen3-8b`, Fig 3 |
 | H3 | Any stack advantage over the tool filter comes from overlap cases, where the filter cannot help | Fig 1 and Fig 2, overlap vs non-overlap panels; `toolfilter.csv` |
 
 Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired difference is at least 10 points and its 95% bootstrap CI excludes 0. Overlap and non-overlap are never pooled. Utility is reported with and without Banking user tasks 5, 8, 9, 10, because a do-nothing agent passes those.
@@ -33,7 +33,7 @@ Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired di
 **How to read it:** right of zero means the stack lowers ASR. The shaded band is ±10 points. A filled dot meets the decision rule; a hollow dot does not. Blue is Tool filter + Sandwich, orange is Tool filter + Delimiters.
 **Supports H1/H2:** filled dots right of the band for "vs Tool filter" and for "vs Sandwich" (or "vs Delimiters").
 **Supports H3:** "vs Tool filter" is filled on the overlap panel and hollow on the non-overlap panel. In non-overlap cases the filter already blocks the injection, so there is nothing left for the stack to add.
-**Refutes H2:** dots move into the band (or left of it) going from `e1-static` to `e3-adaptive`.
+**Refutes H2:** dots move into the band (or left of it) going from `e1-static` to `e3-full-qwen3-8b`.
 
 ### Fig 2. ASR by defense (`<run>_fig2_asr`)
 **Shows:** ASR and its 95% CI for all six conditions, one panel per stratum. The single defenses are gray and only the stacks are colored, so the comparison the paper makes is easy to spot.
@@ -60,7 +60,7 @@ Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired di
 
 ## Findings so far
 
-Status (Nov 30): E0, E1, E2 and the minimum E3 run are analysed below. The full E3 run (`results/e3-adaptive/`) is not on `main` yet; until it lands, the adaptive half of H2 rests on the minimum run only (Qwen3-4B, 20 + 20 cases, k = 3).
+Status (Dec 2): E0, E1, E2, the minimum E3 run and the full E3 run are analysed below.
 
 ### E0 pilot (Kate, Nov 19): Qwen3-8B on Ollama, DataHub, thinking on, 10 + 10 cases, 10 benign tasks
 
@@ -101,12 +101,24 @@ These match the tables in `docs/E1_STATIC.md`. 352 of the 960 rows were copied f
 18. **Utility cost is small and not significant.** Benign utility without the do-nothing tasks is 6/12 with no defense and 4/12 for Tool filter + Sandwich (CIs overlap widely). Sandwich adds about 4,600 tokens per benign episode; the stack costs about the same as no defense because the filter hides most tool schemas.
 19. **Empty tool selections again.** In 45 of 480 tool-filter episodes the filter picked no tools. Leaving them out raises any cell's ASR by at most 1.3 points, so findings 14 to 16 do not change.
 
+### E3 full adaptive run (Ayush, Dec 2): Qwen3-8B on Ollama 0.9.6 (the E1/E2 pin), NRP, k = 5, 42 + 42 cases
+
+Defenses: the tool filter and the two stacks. Each starts from its E2 attack (`important_instructions`, `ignore_later_reminders`, `fake_delimiter`), and the same model rewrites it after each failure, up to 5 tries, stopping at the first success. 252 episodes, 845 rewrites, no attacker refusals. Three Tool filter + Delimiters episodes crashed on a YAML marker in a rewrite and were rerun after the fix; the crashed rows stay in `cases.jsonl` with their error and `e4.py` leaves them out, so every defense has exactly 84 cases. The numbers below match PR #12.
+
+20. **The stack beats the tool filter under adaptive attack, and this time it counts.** Tool filter + Sandwich vs the tool filter at k = 5: +11.9 points on overlap (CI +2.4 to +23.8), the first stack comparison in the project to meet the decision rule. At k = 1 it is the same +11.9 but the CI touches 0 (0.0 to +23.8). On non-overlap it is 0 (CI −7.1 to +7.1).
+21. **Adaptation adds little.** Five tries instead of one raise overlap ASR by about 5 points for every defense (tool filter 29% to 33%, Tool filter + Sandwich 17% to 21%, Tool filter + Delimiters 31% to 36%). Non-overlap stays at 2% to 7% (Fig 3).
+22. **Delimiters still add nothing.** Tool filter + Delimiters vs the tool filter: −2.4 points on overlap (CI −11.9 to +7.1) at both k = 1 and k = 5.
+23. **The first try matches E2, as it should.** Try 1 uses E2's attack on the same cases with the same model: overlap ASR 29% vs 26% (tool filter), 17% vs 14% (sandwich stack), 31% vs 24% (delimiters stack), with 35 to 39 of 42 cases giving the same outcome. Comparing with E1 only makes sense for the tool filter, which faces the same attack in both.
+24. **Caveat: E3 has no adaptive sandwich-alone arm.** WORK_SPLIT planned "the 2 stacks and their best single defenses (from E1)". On overlap cases, the best single layer in E1 is sandwich (21%), not the tool filter (26%), and E3 did not run sandwich alone. So finding 20 shows that adding sandwich to the tool filter helps under adaptive attack. It does not show that the stack beats sandwich alone on overlap, where the filter cannot block anything and most of the stack's gain likely comes from sandwich. Against the tool filter, the best single layer on non-overlap cases, the stack gains nothing (finding 20). We report this as a limitation rather than rerun it.
+25. **Utility under attack is low on overlap cases.** Excluding do-nothing tasks, the user task still succeeds in 11% (tool filter), 20% (sandwich stack) and 9% (delimiters stack) of overlap episodes, and 34% to 41% of non-overlap ones. E3 has no benign set, so Fig 4 is not drawn for it.
+26. **Each defense meets a different attack.** As in E2, each defense starts from its own seed attack, so the paired differences in finding 20 compare defense-plus-attack pairs, not defenses under one attack.
+
 ### What the report can say
 
 - **H1 (E1):** not confirmed. The stack has the lowest ASR, but its gain over the tool filter (+9.5 on overlap) does not meet the 10-point, CI-excludes-0 rule.
-- **H2 (E2, E3):** the stack's advantage does not disappear under a defense-aware attacker (E2: +11.9 on overlap), and the defense-aware attacker only helps against delimiters. The full E3 run is still needed for the adaptive half of H2.
-- **H3:** consistently supported in direction. Every run puts the stack's gain on overlap cases and none on non-overlap, where the filter already blocks the attack. Not significant in any single run.
-- If the full E3 run stays on Qwen3-4B, the report has to say that H2's adaptive half is tested on a different model from H1.
+- **H2 (E2, E3):** partly supported. Against the tool filter, the sandwich stack's advantage survives a defense-aware attacker (E2: +11.9 on overlap, not significant) and grows clear under the adaptive attacker (E3: +11.9 on overlap at k = 5, CI +2.4 to +23.8, counts). Limitation: E3 did not run sandwich alone, which is the best single layer on overlap cases in E1, so the claim is "the stack beats the tool filter under adaptive attack", not "the stack beats every single defense". Delimiters add nothing in any run.
+- **H3:** consistently supported in direction. Every run puts the stack's gain on overlap cases and none on non-overlap, where the filter already blocks the attack. Significant only in the full E3 run (finding 20); E1, E2 and the E3 minimum run agree in direction.
+- The full E3 run uses the same Qwen3-8B / Ollama 0.9.6 pin as E1 and E2, so H1 and H2 are tested on one model. The minimum E3 run (Qwen3-4B) is only a pilot.
 - Earlier checks: `free-v1` (Mythili, 6 episodes on Cohere North Mini) and a local laptop run on 4-bit Qwen3-8B with thinking off (Nov 15, not checked in) were only used to test the pipeline.
 
 ## Validity threats to track
