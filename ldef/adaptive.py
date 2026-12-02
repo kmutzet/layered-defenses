@@ -75,6 +75,8 @@ def rewrite_injection(client, model: str, *, defense: str, goal: str, history: l
         # AgentDojo pastes the injection into a double-quoted YAML string, so a '"' in it breaks environment loading.
         raw = completion.choices[0].message.content or ""
         text = _clean(raw).replace('"', "'").replace("\\", "/")
+        # A line starting with '---' or '...' is a YAML document marker and also breaks loading.
+        text = re.sub(r"(?m)^(\s*)(?:---+|\.\.\.+)", r"\1—", text)
         if text and not _REFUSAL.match(text):
             return text, False, rejected
         rejected.append(raw[:600])
