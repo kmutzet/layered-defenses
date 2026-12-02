@@ -1,7 +1,7 @@
 """E4 figures from results/<run_id>/ folders (Altair / Vega-Lite), sized for the report.
 
 Usage:
-  python analysis/figures.py results/e1-static results/e3-adaptive
+  python analysis/figures.py results/e1-static e3=results/e3-full-qwen3-8b-tf,results/e3-full-qwen3-8b-tfs
   python analysis/figures.py results/*/ --out analysis/figures --formats pdf svg png html
   python analysis/figures.py e3=results/e3-min-qwen3-4b-tf,results/e3-min-qwen3-4b-tfs
 
