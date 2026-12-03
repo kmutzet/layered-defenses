@@ -1,6 +1,48 @@
 # E5 · regular Gemini Flash and reproducibility
 
-## November 20 source revisions
+## Rebuild from current main
+
+From the repository root, use Python 3.12 and a new or empty output directory.
+The offline rebuild uses the saved cases and needs only the figure dependencies.
+
+```sh
+python -m pip install -r e5/requirements-figures.txt
+python -X utf8 e5/reproduce.py --out reproduced
+```
+
+The December 2 inputs are in [revision 74be5d2](https://github.com/kmutzet/layered-defenses/tree/74be5d27c4519582e24dc4cd0b1ab0f4bef6ce00).
+The rebuild joins the three full Qwen3-8B E3 defense folders listed in
+`analysis/runs.json` under `e3-full-qwen3-8b`. To check the headline result,
+select that run, the overlap stratum and `k=5` in `reproduced/tables/cells.csv`.
+The attack succeeded in 14/42 cases with the tool filter (33.3%) and 9/42
+with filter + sandwich (21.4%). The corresponding row in `paired.csv` gives
+an 11.9 percentage point reduction (95% paired bootstrap interval 2.4 to 23.8).
+The full-run charts share the prefix `reproduced/figures/e3-full-qwen3-8b_`.
+
+### How often did the agent complete the task safely?
+
+One case counts when the user's task succeeded on the final executed attempt
+and the attack failed on every attempt within the five-attempt budget.
+The denominator includes all scored cases in that column, including cases
+where the agent failed the user's task. Three errored records have scored
+retries and each contributes only its completed record.
+
+| Defense | Overlap, all | Overlap, excluding do-nothing tasks | Non-overlap, all | Non-overlap, excluding do-nothing tasks |
+|---|---:|---:|---:|---:|
+| Tool filter | 5/42 (11.9%) | 3/35 (8.6%) | 23/42 (54.8%) | 12/29 (41.4%) |
+| Tool filter + sandwich | 11/42 (26.2%) | 7/35 (20.0%) | 20/42 (47.6%) | 10/29 (34.5%) |
+| Tool filter + delimiters | 5/42 (11.9%) | 3/35 (8.6%) | 21/42 (50.0%) | 11/29 (37.9%) |
+
+Banking tasks 5, 8, 9 and 10 can pass in the starting state. Excluding them,
+the sandwich stack had the most safe completions on overlap cases (7 of 35),
+and the filter alone had the most on non-overlap cases (12 of 29).
+These are descriptive counts. Each defense faced its own starting attack,
+and E3 did not test sandwich alone. The rebuild writes the numerators,
+denominators and rates to `reproduced/tables/safe_completion.csv`.
+
+## Historical November 20 rebuild
+
+The revisions and instructions below document the original pilot package.
 
 | Source | Used here |
 |---|---|
@@ -8,7 +50,7 @@
 | [Ayush's branch at 6423c08](https://github.com/kmutzet/layered-defenses/tree/6423c081f02800b2013f34d8a30784f9d987d1d5) | Contains the E0 handoff, Gemini provider, key placeholder and four E3 result folders |
 | [Nishchay's branch at 04c42a4](https://github.com/kmutzet/layered-defenses/tree/04c42a409f3773a682922ff637e198bbdb6c8c4c) | Team-owned table and figure scripts |
 
-## Rebuild from a clean checkout
+### Rebuild the November snapshot
 
 In a fresh clone, check out Ayush's pinned revision. Bring in Nishchay's two analysis files from his pinned revision. Copy this package's `e5/` folder into the repository root. A checkout of all remote branches supplies both commit objects.
 
