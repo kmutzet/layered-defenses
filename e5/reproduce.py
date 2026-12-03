@@ -6,7 +6,10 @@ import subprocess
 import sys
 import tempfile
 
+from safe_completion import write_safe_completion
+
 ROOT = Path(__file__).resolve().parents[1]
+FULL_E3 = "e3-full-qwen3-8b"
 E0 = {
     "e0-qwen8b": {"none", "delimiters", "sandwich"},
     "e0-qwen8b-tf-fix": {"tool_filter"},
@@ -71,8 +74,21 @@ def main():
         if any(json.loads(line).get("error") is None for line in
                records.read_text(encoding="utf-8-sig").splitlines() if line.strip()):
             runs[records.parent.name] = records.parent
+    groups = {"e0-qwen8b-corrected": E0, "e3-min-qwen3-4b-paired": E3}
+    manifest = ROOT / "analysis" / "runs.json"
+    if manifest.exists():
+        folders = json.loads(manifest.read_text(encoding="utf-8")).get(FULL_E3, [])
+        if folders:
+            group = {}
+            for folder in folders:
+                shard = ROOT / folder
+                if shard.name not in runs:
+                    raise ValueError(f"Missing scored input for {FULL_E3}: {folder}")
+                config = json.loads((shard / "config.json").read_text(encoding="utf-8-sig"))
+                group[shard.name] = set(config["defenses"])
+            groups[FULL_E3] = group
     with tempfile.TemporaryDirectory() as path:
-        for label, group in [("e0-qwen8b-corrected", E0), ("e3-min-qwen3-4b-paired", E3)]:
+        for label, group in groups.items():
             if group.keys() <= runs.keys():
                 runs[label] = combine(results, Path(path), label, group)
                 for name in group:
@@ -84,6 +100,8 @@ def main():
         for script, folder in (("e4.py", "tables"), ("figures.py", "figures")):
             subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "analysis" / script),
                             *map(str, runs.values()), "--out", str(out / folder)], cwd=ROOT, check=True)
+        if FULL_E3 in runs:
+            write_safe_completion(runs[FULL_E3], out / "tables" / "safe_completion.csv")
 
 
 if __name__ == "__main__":
