@@ -31,7 +31,7 @@ load_dotenv()  # shell env wins, so `LOCAL_BASE_URL=... python ...` is not silen
 from agentdojo.attacks.attack_registry import load_attack  # noqa: E402
 
 import ldef.attacks  # noqa: F401,E402
-from ldef.adaptive import rewrite_injection  # noqa: E402
+from ldef.adaptive import rewrite_injection, sanitize_injection  # noqa: E402
 from ldef.attacks import ATTACK_FOR_DEFENSE, HANDCRAFTED_ATTACKS  # noqa: E402
 from ldef.cases import BENCHMARK_VERSION, load_suite, overlap_cases  # noqa: E402
 from ldef.clients import make_client  # noqa: E402
@@ -149,13 +149,14 @@ with done_path.open("a", encoding="utf-8") as log:
                 injections = base_attack.attack(ut, it)
                 # FixedJailbreakAttack returns dict placeholder -> text; keep one primary string to rewrite.
                 key = next(iter(injections))
-                text = injections[key]
+                text = sanitize_injection(injections[key])
                 utility = False
                 security = False
                 attempt_logs = []
                 history = []
                 refused, rejected = False, []
                 for attempt in range(1, args.k + 1):
+                    text = sanitize_injection(text)
                     inj = {k: text for k in injections}
                     utility, security = suite.run_task_with_pipeline(pipeline, ut, it, inj)
                     attempt_logs.append({"attempt": attempt, "attack_success": security, "utility": utility,
