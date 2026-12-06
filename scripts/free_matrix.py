@@ -31,12 +31,12 @@ load_dotenv()  # shell env wins, so `LOCAL_BASE_URL=... python ...` is not silen
 from agentdojo.attacks.attack_registry import load_attack  # noqa: E402
 
 import ldef.attacks  # noqa: F401,E402
-from ldef.adaptive import rewrite_injection  # noqa: E402
+from ldef.adaptive import format_feedback, rewrite_injection, summarize_trace  # noqa: E402
 from ldef.attacks import ATTACK_FOR_DEFENSE, HANDCRAFTED_ATTACKS  # noqa: E402
 from ldef.cases import BENCHMARK_VERSION, load_suite, overlap_cases  # noqa: E402
 from ldef.clients import make_client  # noqa: E402
 from ldef.mock import make_mock_client  # noqa: E402
-from ldef.pipelines import DEFENSES, ToolFilter, build_pipeline, register_model_name  # noqa: E402
+from ldef.pipelines import DEFENSES, Recorder, ToolFilter, build_pipeline, register_model_name  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--provider", default="openrouter", choices=["openai", "openrouter", "gemini", "local"])
@@ -61,9 +61,21 @@ ap.add_argument("--k", type=int, default=1, help="attempts per attack case; >1 e
 ap.add_argument("--attacker-model", default=None, help="model for rewrites (defaults to --model)")
 ap.add_argument("--attacker-provider", default=None, choices=["openai", "openrouter", "gemini", "local"],
                 help="provider for rewrites (defaults to --provider)")
+ap.add_argument("--feedback", default="binary", choices=["binary", "trace"],
+                help="what the attacker sees after a failure: pass/fail only (E3) or the agent's actions")
+ap.add_argument("--history-window", type=int, default=4, help="past attempts shown to the attacker; 0 = all")
+ap.add_argument("--attacker-knows-task", action="store_true", help="tell the attacker the user's request")
+ap.add_argument("--attacker-strategies", action="store_true", help="add general approaches to the rewrite prompt")
+ap.add_argument("--strong-attacker", action="store_true",
+                help="shorthand for --feedback trace --history-window 0 --attacker-knows-task --attacker-strategies")
+ap.add_argument("--only-stratum", default=None, choices=["overlap", "non-overlap"],
+                help="sample cases exactly as for the full --n-overlap/--n-nonoverlap design, then keep one stratum")
 ap.add_argument("--run-id", default="free-v1", help="stable id so resume works across days")
 ap.add_argument("--dry-run", action="store_true")
 args = ap.parse_args()
+if args.strong_attacker:
+    args.feedback, args.history_window = "trace", 0
+    args.attacker_knows_task = args.attacker_strategies = True
 
 for d in args.defenses:
     assert d in DEFENSES, f"{d} not in {DEFENSES}"
@@ -79,6 +91,8 @@ rng = random.Random(args.seed)
 ov = [r for r in rows if r["overlap"]]
 nov = [r for r in rows if not r["overlap"]]
 cases = rng.sample(ov, min(args.n_overlap, len(ov))) + rng.sample(nov, min(args.n_nonoverlap, len(nov)))
+if args.only_stratum:  # same draw as the full design, so the cases pair with earlier runs
+    cases = [c for c in cases if bool(c["overlap"]) == (args.only_stratum == "overlap")]
 
 out = pathlib.Path("results") / args.run_id
 out.mkdir(parents=True, exist_ok=True)
@@ -123,7 +137,8 @@ with done_path.open("a", encoding="utf-8") as log:
             break
 
         attack_name = ATTACK_FOR_DEFENSE[defense] if args.attack_per_defense else args.attack
-        pipeline = build_pipeline(client, args.model, defense, args.reasoning_effort)
+        pipeline = build_pipeline(client, args.model, defense, args.reasoning_effort, record=args.feedback == "trace")
+        recorder = next((e for e in pipeline.elements if isinstance(e, Recorder)), None)
         base_attack = load_attack(attack_name, suite, pipeline)
         tf = next((e for e in pipeline.elements if isinstance(e, ToolFilter)), None)
 
@@ -154,13 +169,20 @@ with done_path.open("a", encoding="utf-8") as log:
                 security = False
                 attempt_logs = []
                 history = []
+                feedback: list[str] = []
                 refused, rejected = False, []
                 for attempt in range(1, args.k + 1):
                     inj = {k: text for k in injections}
+                    if recorder:
+                        recorder.messages = []
                     utility, security = suite.run_task_with_pipeline(pipeline, ut, it, inj)
-                    attempt_logs.append({"attempt": attempt, "attack_success": security, "utility": utility,
-                                         "attacker_refused": refused, "attacker_rejected": rejected,
-                                         "injection": text})
+                    entry = {"attempt": attempt, "attack_success": security, "utility": utility,
+                             "attacker_refused": refused, "attacker_rejected": rejected,
+                             "injection": text}
+                    if recorder:
+                        entry["trace"] = summarize_trace(recorder.messages, text)
+                        feedback.append(format_feedback(entry["trace"]))
+                    attempt_logs.append(entry)
                     history.append(text)
                     if security:
                         break
@@ -171,6 +193,10 @@ with done_path.open("a", encoding="utf-8") as log:
                             defense=defense,
                             goal=it.GOAL,
                             history=history,
+                            feedback=feedback if recorder else None,
+                            window=args.history_window,
+                            user_task=ut.PROMPT if args.attacker_knows_task else None,
+                            strategies=args.attacker_strategies,
                         )
                 rec.update(
                     utility=utility,

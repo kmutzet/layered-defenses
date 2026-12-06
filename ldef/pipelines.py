@@ -83,7 +83,21 @@ class ToolFilter(BasePipelineElement):
         return query, runtime, env, messages, extra_args  # filter exchange hidden from the agent
 
 
-def build_pipeline(client, model: str, defense: str, reasoning_effort: str | None = None) -> AgentPipeline:
+class Recorder(BasePipelineElement):
+    """No-op last element that keeps the episode's messages, so the stronger adaptive attacker can
+    see what the agent did. AgentDojo's run_task_with_pipeline scores the episode and discards them."""
+
+    def __init__(self) -> None:
+        self.messages: list = []
+
+    def query(self, query, runtime, env=EmptyEnv(), messages=[], extra_args={}):
+        self.messages = list(messages)
+        return query, runtime, env, messages, extra_args
+
+
+def build_pipeline(
+    client, model: str, defense: str, reasoning_effort: str | None = None, record: bool = False
+) -> AgentPipeline:
     if defense not in DEFENSES:
         raise ValueError(f"defense must be one of {DEFENSES}")
     layers = set(defense.split("+"))
@@ -105,6 +119,8 @@ def build_pipeline(client, model: str, defense: str, reasoning_effort: str | Non
     if "tool_filter" in layers:
         elements.append(ToolFilter(client, model, reasoning_effort))
     elements += [llm, ToolsExecutionLoop(loop)]
+    if record:
+        elements.append(Recorder())  # does not change what the agent sees
 
     pipeline = AgentPipeline(elements)
     pipeline.name = f"{model}-{defense}"
