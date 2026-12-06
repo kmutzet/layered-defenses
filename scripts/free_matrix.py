@@ -149,7 +149,7 @@ with done_path.open("a", encoding="utf-8") as log:
                 injections = base_attack.attack(ut, it)
                 # FixedJailbreakAttack returns dict placeholder -> text; keep one primary string to rewrite.
                 key = next(iter(injections))
-                text = injections[key]
+                text = injections[key]  # seed attack unchanged, same as E1/E2 and Qwen E3
                 utility = False
                 security = False
                 attempt_logs = []
