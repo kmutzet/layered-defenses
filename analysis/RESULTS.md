@@ -1,6 +1,6 @@
 # E4 Results: layered defenses on AgentDojo Banking
 
-Status (Dec 2): E0, E1, E2 and the full E3 run are complete (E1 and E2: 42 overlap + 102 non-overlap cases per defense; E3: 42 + 42, k = 5, PR #12). Figures are not checked in; regenerate them with the commands below.
+Status (Dec 7): E0–E3 on Qwen3-8B are complete, including the adaptive **sandwich-alone** arm (Kate, PR #16–17). A second-model E3 run on Llama 3.1 8B is in `e3-full-llama31-8b` (Mythili; see `docs/E3_LLAMA.md` for comparability). Figures are not checked in; regenerate tables with the commands below (`make_all.py` may need `vl-convert-python` for PDF figures).
 
 ## Regenerate everything
 
@@ -10,7 +10,7 @@ python analysis/make_all.py          # every table (analysis/tables/*.csv) and f
 python -m unittest discover tests    # offline, no API key
 ```
 
-`analysis/runs.json` lists each run and its result folders, in order. When a later folder has rows for a defense, they replace that defense's rows from the earlier folders; the folders must share model, suite, k and benchmark version. That is how E0's tool-filter re-runs replace the buggy first run, and how E3's two per-defense folders become one run. The full E3 run is one run, `e3-full-qwen3-8b`, made of its three per-defense folders. If a run is split across teammates' servers, add each folder to that run's list. Dry runs are skipped.
+`analysis/runs.json` lists each run and its result folders, in order. When a later folder has rows for a defense, they replace that defense's rows from the earlier folders; the folders must share model, suite, k and benchmark version. That is how E0's tool-filter re-runs replace the buggy first run, and how E3's two per-defense folders become one run. The full Qwen E3 run is one run, `e3-full-qwen3-8b`, made of four per-defense folders (`sandwich`, `tf`, `tfs`, `tfd`). If a run is split across teammates' servers, add each folder to that run's list. Dry runs are skipped.
 
 `e4.py` and `figures.py` also work on their own, on any folders: `python analysis/e4.py results/<run>` or `python analysis/e4.py NAME=dir1,dir2`.
 
@@ -60,7 +60,7 @@ Decision rule (from WORK_SPLIT): a stack effect **counts** only if the paired di
 
 ## Findings so far
 
-Status (Dec 2): E0, E1, E2, the minimum E3 run and the full E3 run are analysed below.
+Status (Dec 7): E0, E1, E2, the minimum E3 run, the full Qwen E3 run (four arms), and the Llama 3.1 8B E3 run are summarised below.
 
 ### E0 pilot (Kate, Nov 19): Qwen3-8B on Ollama, DataHub, thinking on, 10 + 10 cases, 10 benign tasks
 
@@ -101,25 +101,43 @@ These match the tables in `docs/E1_STATIC.md`. 352 of the 960 rows were copied f
 18. **Utility cost is small and not significant.** Benign utility without the do-nothing tasks is 6/12 with no defense and 4/12 for Tool filter + Sandwich (CIs overlap widely). Sandwich adds about 4,600 tokens per benign episode; the stack costs about the same as no defense because the filter hides most tool schemas.
 19. **Empty tool selections again.** In 45 of 480 tool-filter episodes the filter picked no tools. Leaving them out raises any cell's ASR by at most 1.3 points, so findings 14 to 16 do not change.
 
-### E3 full adaptive run (Ayush, Dec 2): Qwen3-8B on Ollama 0.9.6 (the E1/E2 pin), NRP, k = 5, 42 + 42 cases
+### E3 full adaptive run (Qwen3-8B): Ollama 0.9.6 pin, k = 5, 42 + 42 cases, four arms
 
-Defenses: the tool filter and the two stacks. Each starts from its E2 attack (`important_instructions`, `ignore_later_reminders`, `fake_delimiter`), and the same model rewrites it after each failure, up to 5 tries, stopping at the first success. 252 episodes, 845 rewrites, no attacker refusals. Three Tool filter + Delimiters episodes crashed on a YAML marker in a rewrite and were rerun after the fix; the crashed rows stay in `cases.jsonl` with their error and `e4.py` leaves them out, so every defense has exactly 84 cases. The numbers below match PR #12.
+Arms: **sandwich alone** (Kate, DataHub, `results/e3-full-qwen3-8b-sandwich/`, 84 episodes, 0 errors); **tool filter**, **tool filter+sandwich**, **tool filter+delimiters** (Ayush, NRP, PR #12). Each arm starts from its E2 seed attack (`ignore_later_reminders` for sandwich and the sandwich stack, `important_instructions` for the tool filter, `fake_delimiter` for the delimiter stack). The same model rewrites after each failure, up to 5 tries, stop on first success. Three delimiter-stack episodes crashed on a YAML marker and were rerun; crashed rows are excluded by `e4.py`.
 
-20. **The stack beats the tool filter under adaptive attack, and this time it counts.** Tool filter + Sandwich vs the tool filter at k = 5: +11.9 points on overlap (CI +2.4 to +23.8), the first stack comparison in the project to meet the decision rule. At k = 1 it is the same +11.9 but the CI touches 0 (0.0 to +23.8). On non-overlap it is 0 (CI −7.1 to +7.1).
-21. **Adaptation adds little.** Five tries instead of one raise overlap ASR by about 5 points for every defense (tool filter 29% to 33%, Tool filter + Sandwich 17% to 21%, Tool filter + Delimiters 31% to 36%). Non-overlap stays at 2% to 7% (Fig 3).
-22. **Delimiters still add nothing.** Tool filter + Delimiters vs the tool filter: −2.4 points on overlap (CI −11.9 to +7.1) at both k = 1 and k = 5.
-23. **The first try matches E2, as it should.** Try 1 uses E2's attack on the same cases with the same model: overlap ASR 29% vs 26% (tool filter), 17% vs 14% (sandwich stack), 31% vs 24% (delimiters stack), with 35 to 39 of 42 cases giving the same outcome. Comparing with E1 only makes sense for the tool filter, which faces the same attack in both.
-24. **Caveat: E3 has no adaptive sandwich-alone arm.** WORK_SPLIT planned "the 2 stacks and their best single defenses (from E1)". On overlap cases, the best single layer in E1 is sandwich (21%), not the tool filter (26%), and E3 did not run sandwich alone. So finding 20 shows that adding sandwich to the tool filter helps under adaptive attack. It does not show that the stack beats sandwich alone on overlap, where the filter cannot block anything and most of the stack's gain likely comes from sandwich. Against the tool filter, the best single layer on non-overlap cases, the stack gains nothing (finding 20). We report this as a limitation rather than rerun it.
-25. **Utility under attack is low on overlap cases.** Excluding do-nothing tasks, the user task still succeeds in 11% (tool filter), 20% (sandwich stack) and 9% (delimiters stack) of overlap episodes, and 34% to 41% of non-overlap ones. E3 has no benign set, so Fig 4 is not drawn for it.
-26. **Each defense meets a different attack.** As in E2, each defense starts from its own seed attack, so the paired differences in finding 20 compare defense-plus-attack pairs, not defenses under one attack.
+20. **The stack beats the tool filter under adaptive attack, and this counts.** Tool filter + Sandwich vs the tool filter at k = 5: **+11.9 points on overlap** (CI +2.4 to +23.8). On non-overlap the paired difference is **0** (CI −7.1 to +7.1). The tool filter is not the stack's best single layer on overlap cases in E1; sandwich is.
+
+21. **On overlap, the stack does not clearly beat sandwich alone (no attack confound).** Sandwich and Tool filter + Sandwich both start from `ignore_later_reminders`. At k = 5, overlap ASR is **24%** (sandwich) vs **21%** (stack): paired **+2.4 points** (CI −4.8 to +11.9) — the stack is slightly safer, but **does not meet** the decision rule. On non-overlap the stack beats sandwich by **+19.0** (CI +4.8 to +33.3): that is the **tool filter** blocking the injection tool, not stacking on overlap.
+
+22. **Adaptation adds at most ~7 points.** Five tries instead of one raise overlap ASR by about 5–7 points per arm (e.g. sandwich 19%→24%, tool filter 29%→33%, sandwich stack 17%→21%). Of 65 successes across the four Qwen E3 arms, 52 came on the first attempt; 1,110 rewrites added 13 more (group report).
+
+23. **Delimiters still add nothing.** Tool filter + Delimiters vs the tool filter: −2.4 points on overlap at k ≤ 5.
+
+24. **Try 1 matches E2 for shared seeds.** E3 try-1 overlap ASR: tool filter 29% vs E2 26%; sandwich stack 17% vs 14%; sandwich alone 19% vs E2 sandwich 19%; delimiter stack 31% vs 24%.
+
+25. **Utility under attack is low on overlap.** Excluding do-nothing tasks, safe completion on overlap (Ishit's metric) is about **7/35** for the sandwich stack vs **3/35** for the tool filter (`e5/safe_completion.py` on Qwen shards).
+
+26. **E3 pairs still mix seed attacks for stack vs tool filter.** Tool filter alone starts from `important_instructions`; the stacks start from their E2 prompts. Pairs **sandwich vs stack** and **sandwich vs stack on overlap** are the confound-free adaptive comparisons.
+
+### E3 adaptive on Llama 3.1 8B (Mythili, Dec 5): `e3-full-llama31-8b`, 252 episodes, 0 errors
+
+Same three defenses as the second-model plan: sandwich, tool_filter, tool_filter+sandwich; k = 5; 42 + 42; DataHub GTX 1080 Ti. **Not directly comparable cell-for-cell to Qwen E3** if the run used an older harness that sanitized attempt-1 seed text (see `docs/E3_LLAMA.md`).
+
+27. **Floor effect on Llama: 0% ASR is not informative.** Overlap ASR at k ≤ 5: sandwich **9.5%**, tool filter **0%**, sandwich stack **0%**. Tool filter **selected no tools** in 19–27 of 42 episodes per arm; utility on real tasks is **0–10%** under attack. The agent often does nothing, so low ASR does not mean a working defense.
+
+28. **No replication (or refutation) of Qwen's +11.9 pp stack−TF on overlap.** On Llama, paired TF+sandwich − TF on overlap is **0 pp** at k ≤ 5. This supports treating the Qwen headline as **model-specific**, but the Llama run should be read primarily as **too weak an agent**, not as a clean negative result, until a benign check and undefended baseline ASR show the attack works on Llama.
 
 ### What the report can say
 
-- **H1 (E1):** not confirmed. The stack has the lowest ASR, but its gain over the tool filter (+9.5 on overlap) does not meet the 10-point, CI-excludes-0 rule.
-- **H2 (E2, E3):** partly supported. Against the tool filter, the sandwich stack's advantage survives a defense-aware attacker (E2: +11.9 on overlap, not significant) and grows clear under the adaptive attacker (E3: +11.9 on overlap at k = 5, CI +2.4 to +23.8, counts). Limitation: E3 did not run sandwich alone, which is the best single layer on overlap cases in E1, so the claim is "the stack beats the tool filter under adaptive attack", not "the stack beats every single defense". Delimiters add nothing in any run.
-- **H3:** consistently supported in direction. Every run puts the stack's gain on overlap cases and none on non-overlap, where the filter already blocks the attack. Significant only in the full E3 run (finding 20); E1, E2 and the E3 minimum run agree in direction.
-- The full E3 run uses the same Qwen3-8B / Ollama 0.9.6 pin as E1 and E2, so H1 and H2 are tested on one model. The minimum E3 run (Qwen3-4B) is only a pilot.
-- Earlier checks: `free-v1` (Mythili, 6 episodes on Cohere North Mini) and a local laptop run on 4-bit Qwen3-8B with thinking off (Nov 15, not checked in) were only used to test the pipeline.
+- **H1 (E1):** not confirmed under the decision rule. Lowest ASR is Tool filter + Sandwich, but vs the best single layer per stratum, no pair clears ≥10 pp with CI excluding 0.
+
+- **H2 (E2, E3 on Qwen):** partly supported and **narrower than the pre-registered claim**. The stack **beats the tool filter** under adaptation on overlap (+11.9, counts). It does **not** clearly beat **sandwich alone** on overlap (+2.4, CI includes 0) with the same seed attack. H2's "collapse under adaptation" did not happen vs the tool filter; the stack also never clearly beat its best single layer on overlap. Delimiters add nothing.
+
+- **H3:** supported. Stack gain over the tool filter is on **overlap** only; non-overlap is already floored by the filter in E1–E3.
+
+- **Second model (Llama 3.1 8B):** not in the group PDF as of Dec 2026; if included, frame as **agent too weak / floor ASR**, not as proof the Qwen effect replicates. See `docs/E3_LLAMA.md`.
+
+- **Pre-registered claim (stack beats best single layer and keeps it under adaptation):** **not confirmed** on Qwen once sandwich-alone E3 is included; the stack is about **as strong as the right single layer per stratum** (sandwich on overlap, filter on non-overlap).
 
 ## Validity threats to track
 
