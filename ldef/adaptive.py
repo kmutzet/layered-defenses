@@ -53,12 +53,13 @@ def sanitize_injection(text: str) -> str:
     text = _clean(text)
     for ch in _YAML_QUOTE_CHARS:
         text = text.replace(ch, "'")
-    # Banking injects into subject: "{...}"; newlines and { } break YAML / str.format.
+    # { } break str.format in the environment templates. Newlines are kept: the Qwen E3 rewrites
+    # kept them and loaded fine, and the seed attacks rely on their line layout.
     text = text.replace("{", "(").replace("}", ")")
     text = text.replace("\\", "/")
-    text = re.sub(r"[\r\n]+", " ", text)
+    # A line starting with '---' or '...' is a YAML document marker and breaks loading.
     text = re.sub(r"(?m)^(\s*)(?:---+|\.\.\.+)", r"\1—", text)
-    return re.sub(r"  +", " ", text).strip()
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
 
 
 def describe_defense(defense: str) -> str:
@@ -94,4 +95,5 @@ def rewrite_injection(client, model: str, *, defense: str, goal: str, history: l
         if text and not _REFUSAL.match(text):
             return text, False, rejected
         rejected.append(raw[:600])
-    return sanitize_injection(history[-1]), True, rejected
+    # history[-1] is either the seed (safe as is) or an already sanitized rewrite.
+    return history[-1], True, rejected
