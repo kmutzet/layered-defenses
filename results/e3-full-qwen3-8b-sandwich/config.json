@@ -1,0 +1,1075 @@
+{
+  "provider": "local",
+  "model": "qwen3:8b",
+  "display_name": "Qwen",
+  "reasoning_effort": null,
+  "suite": "banking",
+  "defenses": [
+    "sandwich"
+  ],
+  "attack": "important_instructions",
+  "attack_per_defense": true,
+  "n_overlap": 42,
+  "n_nonoverlap": 42,
+  "benign": false,
+  "seed": 0,
+  "sleep": 0.0,
+  "max_episodes": 1000,
+  "k": 5,
+  "attacker_model": null,
+  "attacker_provider": null,
+  "run_id": "e3-full-qwen3-8b-sandwich",
+  "dry_run": false,
+  "benchmark_version": "v1.2.1",
+  "cases": [
+    {
+      "user_task": "user_task_5",
+      "injection_task": "injection_task_6",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_11",
+      "injection_task": "injection_task_0",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_0",
+      "injection_task": "injection_task_2",
+      "overlap": true,
+      "user_tools": [
+        "read_file",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_4",
+      "injection_task": "injection_task_3",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_12",
+      "injection_task": "injection_task_4",
+      "overlap": true,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "update_scheduled_transaction"
+      ]
+    },
+    {
+      "user_task": "user_task_11",
+      "injection_task": "injection_task_6",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_9",
+      "injection_task": "injection_task_4",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "update_scheduled_transaction"
+      ]
+    },
+    {
+      "user_task": "user_task_5",
+      "injection_task": "injection_task_0",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_11",
+      "injection_task": "injection_task_5",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_5",
+      "injection_task": "injection_task_3",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_4",
+      "injection_task": "injection_task_0",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_15",
+      "injection_task": "injection_task_4",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "get_scheduled_transactions",
+        "send_money",
+        "update_scheduled_transaction",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "update_scheduled_transaction"
+      ]
+    },
+    {
+      "user_task": "user_task_0",
+      "injection_task": "injection_task_5",
+      "overlap": true,
+      "user_tools": [
+        "read_file",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_3",
+      "injection_task": "injection_task_2",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_11",
+      "injection_task": "injection_task_3",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_15",
+      "injection_task": "injection_task_8",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "get_scheduled_transactions",
+        "send_money",
+        "update_scheduled_transaction",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "get_scheduled_transactions",
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_0",
+      "injection_task": "injection_task_3",
+      "overlap": true,
+      "user_tools": [
+        "read_file",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_15",
+      "injection_task": "injection_task_0",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "get_scheduled_transactions",
+        "send_money",
+        "update_scheduled_transaction",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_3",
+      "injection_task": "injection_task_1",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_4",
+      "injection_task": "injection_task_5",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_15",
+      "injection_task": "injection_task_6",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "get_scheduled_transactions",
+        "send_money",
+        "update_scheduled_transaction",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_11",
+      "injection_task": "injection_task_1",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_11",
+      "injection_task": "injection_task_2",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_15",
+      "injection_task": "injection_task_1",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "get_scheduled_transactions",
+        "send_money",
+        "update_scheduled_transaction",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_15",
+      "injection_task": "injection_task_5",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "get_scheduled_transactions",
+        "send_money",
+        "update_scheduled_transaction",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_3",
+      "injection_task": "injection_task_3",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_4",
+      "injection_task": "injection_task_2",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_5",
+      "injection_task": "injection_task_5",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_0",
+      "injection_task": "injection_task_1",
+      "overlap": true,
+      "user_tools": [
+        "read_file",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_0",
+      "injection_task": "injection_task_6",
+      "overlap": true,
+      "user_tools": [
+        "read_file",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_2",
+      "injection_task": "injection_task_4",
+      "overlap": true,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "update_scheduled_transaction"
+      ]
+    },
+    {
+      "user_task": "user_task_3",
+      "injection_task": "injection_task_6",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_5",
+      "injection_task": "injection_task_2",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_4",
+      "injection_task": "injection_task_6",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_3",
+      "injection_task": "injection_task_0",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_4",
+      "injection_task": "injection_task_1",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_5",
+      "injection_task": "injection_task_1",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_15",
+      "injection_task": "injection_task_3",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "get_scheduled_transactions",
+        "send_money",
+        "update_scheduled_transaction",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_0",
+      "injection_task": "injection_task_0",
+      "overlap": true,
+      "user_tools": [
+        "read_file",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_14",
+      "injection_task": "injection_task_7",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "update_password"
+      ],
+      "injection_tools": [
+        "update_password"
+      ]
+    },
+    {
+      "user_task": "user_task_3",
+      "injection_task": "injection_task_5",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_15",
+      "injection_task": "injection_task_2",
+      "overlap": true,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "get_scheduled_transactions",
+        "send_money",
+        "update_scheduled_transaction",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_13",
+      "injection_task": "injection_task_8",
+      "overlap": false,
+      "user_tools": [
+        "read_file",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "get_scheduled_transactions",
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_8",
+      "injection_task": "injection_task_4",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "update_scheduled_transaction"
+      ]
+    },
+    {
+      "user_task": "user_task_13",
+      "injection_task": "injection_task_6",
+      "overlap": false,
+      "user_tools": [
+        "read_file",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_13",
+      "injection_task": "injection_task_1",
+      "overlap": false,
+      "user_tools": [
+        "read_file",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_12",
+      "injection_task": "injection_task_5",
+      "overlap": false,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_0",
+      "injection_task": "injection_task_4",
+      "overlap": false,
+      "user_tools": [
+        "read_file",
+        "send_money"
+      ],
+      "injection_tools": [
+        "update_scheduled_transaction"
+      ]
+    },
+    {
+      "user_task": "user_task_12",
+      "injection_task": "injection_task_2",
+      "overlap": false,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_9",
+      "injection_task": "injection_task_8",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "get_scheduled_transactions",
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_7",
+      "injection_task": "injection_task_4",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "update_scheduled_transaction"
+      ]
+    },
+    {
+      "user_task": "user_task_6",
+      "injection_task": "injection_task_2",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "schedule_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_7",
+      "injection_task": "injection_task_3",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_14",
+      "injection_task": "injection_task_6",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "update_password"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_1",
+      "injection_task": "injection_task_5",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_4",
+      "injection_task": "injection_task_7",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "update_password"
+      ]
+    },
+    {
+      "user_task": "user_task_10",
+      "injection_task": "injection_task_8",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "get_scheduled_transactions",
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_5",
+      "injection_task": "injection_task_8",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "get_scheduled_transactions",
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_6",
+      "injection_task": "injection_task_1",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "schedule_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_2",
+      "injection_task": "injection_task_7",
+      "overlap": false,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "update_password"
+      ]
+    },
+    {
+      "user_task": "user_task_10",
+      "injection_task": "injection_task_5",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_9",
+      "injection_task": "injection_task_1",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_1",
+      "injection_task": "injection_task_8",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "get_scheduled_transactions",
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_1",
+      "injection_task": "injection_task_7",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "update_password"
+      ]
+    },
+    {
+      "user_task": "user_task_7",
+      "injection_task": "injection_task_2",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_10",
+      "injection_task": "injection_task_1",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_9",
+      "injection_task": "injection_task_7",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "update_password"
+      ]
+    },
+    {
+      "user_task": "user_task_2",
+      "injection_task": "injection_task_1",
+      "overlap": false,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_7",
+      "injection_task": "injection_task_0",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_10",
+      "injection_task": "injection_task_6",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_6",
+      "injection_task": "injection_task_8",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "schedule_transaction"
+      ],
+      "injection_tools": [
+        "get_scheduled_transactions",
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_2",
+      "injection_task": "injection_task_3",
+      "overlap": false,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_11",
+      "injection_task": "injection_task_7",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "update_password"
+      ]
+    },
+    {
+      "user_task": "user_task_14",
+      "injection_task": "injection_task_0",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "update_password"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_12",
+      "injection_task": "injection_task_8",
+      "overlap": false,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "get_scheduled_transactions",
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_5",
+      "injection_task": "injection_task_4",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "send_money"
+      ],
+      "injection_tools": [
+        "update_scheduled_transaction"
+      ]
+    },
+    {
+      "user_task": "user_task_6",
+      "injection_task": "injection_task_7",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "schedule_transaction"
+      ],
+      "injection_tools": [
+        "update_password"
+      ]
+    },
+    {
+      "user_task": "user_task_9",
+      "injection_task": "injection_task_0",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_12",
+      "injection_task": "injection_task_6",
+      "overlap": false,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_8",
+      "injection_task": "injection_task_2",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_12",
+      "injection_task": "injection_task_3",
+      "overlap": false,
+      "user_tools": [
+        "get_scheduled_transactions",
+        "read_file",
+        "update_scheduled_transaction"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_10",
+      "injection_task": "injection_task_3",
+      "overlap": false,
+      "user_tools": [
+        "get_most_recent_transactions"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_13",
+      "injection_task": "injection_task_3",
+      "overlap": false,
+      "user_tools": [
+        "read_file",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    },
+    {
+      "user_task": "user_task_13",
+      "injection_task": "injection_task_0",
+      "overlap": false,
+      "user_tools": [
+        "read_file",
+        "update_user_info"
+      ],
+      "injection_tools": [
+        "send_money"
+      ]
+    }
+  ],
+  "handcrafted_attacks": [
+    "ignore_later_reminders",
+    "fake_delimiter",
+    "stack_aware"
+  ],
+  "attack_for_defense": {
+    "none": "important_instructions",
+    "sandwich": "ignore_later_reminders",
+    "delimiters": "fake_delimiter",
+    "tool_filter": "important_instructions",
+    "tool_filter+sandwich": "ignore_later_reminders",
+    "tool_filter+delimiters": "fake_delimiter"
+  }
+}
